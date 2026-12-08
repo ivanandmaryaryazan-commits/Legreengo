@@ -1,4 +1,4 @@
-"""Pet Community 0.8.5: isolated, passwordless demo role switcher."""
+"""Pet Community 0.8.6: isolated, passwordless demo role switcher."""
 import os, re, time, sqlite3, secrets, tempfile, shutil, threading, json, hmac
 from contextlib import contextmanager
 from datetime import date, timedelta
@@ -237,7 +237,7 @@ def install(m):
             return enter(request.form.get("role",""))
         u=m.fetchuser()
         current=u["role"] if demo_path() and u else ""
-        b='<div class="hero"><small>DEMO · 0.8.5</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
+        b='<div class="hero"><small>DEMO · 0.8.6</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
         b+='<div class="demo-role-grid">'
         for role,(name,title) in NAMES.items():
             b+='<section class="demo-role-card'+(' selected' if role==current else '')+'"><div class="demo-role-head"><span class="service-icon" style="background:'+m.COLORS.get(m.ROLEICON[role],"#e1e9dc")+'">'+m.icon(m.ROLEICON[role])+'</span><div><h2>'+m.s(title)+'</h2><small>'+m.s(name)+'</small></div></div><div class="demo-login">Логин: <code>demo_'+role+'</code><br>Пароль: <code>'+DEMO_PASSWORD+'</code></div>'+m.form("/demo-roles",'<input type="hidden" name="role" value="'+role+'">',"Выбран" if role==current else "Войти без пароля")+'</section>'
@@ -431,6 +431,7 @@ def install(m):
         return send_from_directory(motion_assets,name,mimetype="text/css" if name.endswith(".css") else "application/javascript")
     # Reversible design studies: stored only in the visitor's browser.
     THEMES=[
+        ("drench","Drench Editorial","#F3E8D9","#14283B","#A79D90","#F3E8D9","#14283B","#14283B","#FFF8EE","#F3E8D9","Архитектурная сетка, тонкие линии, тёплая бумага и типографика. Вдохновлено присланным референсом Drench."),
         ("bento","Forest Bento Box","#173C32","#C5F700","#F3F4EF","#173C32","#FFFFFF","#C5F700","#173C32","#A7CD61","Асимметричная сетка, природные фотографии, крупные карточки дел и лаймовый акцент."),
         ("natural","Natural Editorial","#E1E9DC","#273E34","#007C83","#273E34","#FFFFFF","#273E34","#FFFFFF","#C5D8BE","Текущий природный стиль. Спокойный и мягкий."),
         ("forest","Forest Volt","#173C32","#C5F700","#FAFBF5","#173C32","#FFFFFF","#C5F700","#173C32","#9CC45B","Лесной зелёный, лайм и молочный. Природа с современной энергией."),
@@ -440,7 +441,7 @@ def install(m):
     ]
     @app.get("/appearance")
     def appearance():
-        b='<div class="hero"><small>LEGREENGO · COLOR LAB</small><h1>Шесть вариантов оформления</h1><p>Выберите палитру и откройте настоящую главную страницу. Выбор сохраняется только в этом браузере; функции и данные остаются прежними.</p></div>'
+        b='<div class="hero"><small>LEGREENGO · COLOR LAB</small><h1>Семь вариантов оформления</h1><p>Выберите палитру и откройте настоящую главную страницу. Выбор сохраняется только в этом браузере; функции и данные остаются прежними.</p></div>'
         b+='<div class="pet-theme-current">Текущий вариант: <b data-pet-theme-current>Forest Bento Box</b></div><div class="pet-theme-grid">'
         for key,name,c1,c2,c3,bg,fg,btn,btext,glow,desc in THEMES:
             b+='<article class="pet-theme-card"><div class="pet-theme-sample" style="background:'+bg+';color:'+fg+';--sample-glow:'+glow+'"><small>LEGREENGO.</small><strong>Большое счастье в маленьких лапках.</strong><i style="background:'+btn+';color:'+btext+'">Открыть мой мир →</i></div><h2>'+m.s(name)+'</h2><p>'+m.s(desc)+'</p><div class="pet-theme-swatch" aria-label="Цветовая палитра">'+''.join('<span style="background:'+c+'" title="'+c+'"></span>' for c in (c1,c2,c3))+'</div><a class="pet-theme-open" data-pet-theme-choice="'+key+'" href="/?theme='+key+'">Посмотреть на сайте →</a></article>'
@@ -469,7 +470,7 @@ def install(m):
                 body=demo_dashboard(u)+body
             body='<div class="demo-strip"><span>Демо · '+m.s(NAMES.get(u["role"],("",""))[1])+'</span><a href="/demo-roles">Сменить роль →</a></div>'+body
         html=original_layout(title,body,office,legacy)
-        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 0.8.5</small>",1)
+        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 0.8.6</small>",1)
         html=html.replace('<a class="idtop" href="/id"', '<a class="demotop" href="/demo-roles">'+("Сменить роль" if current else "Демо")+'</a><a class="idtop" href="/id"',1)
         if motion_page(legacy):
             html=add_motion(html)
@@ -570,12 +571,16 @@ def install(m):
                 assert "/motion/lenis.min.js" not in other.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
                 assert other.get("/motion/not-allowed.js",base_url=m.ORIGIN).status_code==404
                 lab=other.get("/appearance",base_url=m.ORIGIN)
-                assert lab.status_code==200 and all(name in lab.get_data(as_text=True) for name in ("Natural Editorial","Forest Volt","Ocean Ember","Sapphire Jade","Lagoon Coral","Forest Bento Box"))
+                assert lab.status_code==200 and all(name in lab.get_data(as_text=True) for name in ("Natural Editorial","Forest Volt","Ocean Ember","Sapphire Jade","Lagoon Coral","Forest Bento Box","Drench Editorial"))
                 assert other.get("/motion/pet-themes.css",base_url=m.ORIGIN).mimetype=="text/css"
                 assert other.get("/motion/pet-themes.js",base_url=m.ORIGIN).status_code==200
                 assert "/motion/pet-themes.js" in other.get("/?theme=forest",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "/motion/pet-themes.js" in other.get("/?theme=bento",base_url=m.ORIGIN).get_data(as_text=True)
                 assert b'data-pet-theme="bento"' in other.get("/motion/pet-themes.css",base_url=m.ORIGIN).data
+                assert b'data-pet-theme="drench"' in other.get("/motion/pet-themes.css",base_url=m.ORIGIN).data
+                assert b'drench:"Drench Editorial"' in other.get("/motion/pet-themes.js",base_url=m.ORIGIN).data
+                assert other.get("/?theme=drench",base_url=m.ORIGIN).status_code==200
+                assert 'href="/?theme=drench"' in lab.get_data(as_text=True)
                 assert "/motion/pet-themes.js" not in other.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "Первичная консультация" not in other.get("/catalog?role=doctor",base_url=m.ORIGIN).get_data(as_text=True)
                 assert other.post("/demo-roles",base_url=m.ORIGIN,data={"role":"doctor"}).status_code==403
@@ -584,7 +589,7 @@ def install(m):
                     assert c.execute("SELECT count(*) FROM users").fetchone()[0]==0
                 t=token("/login?role=doctor")
                 assert cl.post("/login",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":"doctor","login":"demo_doctor","password":DEMO_PASSWORD,"csrf":t}).status_code==302
-                print("PET DEMO SELFTEST PASS 0.8.5: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, six reversible design studies including Forest Bento Box, local Lenis 1.3.15 assets",flush=True)
+                print("PET DEMO SELFTEST PASS 0.8.6: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, seven reversible design studies including Drench Editorial and Forest Bento Box, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()
