@@ -1,4 +1,4 @@
-"""Pet Community 0.8.1: isolated, passwordless demo role switcher."""
+"""Pet Community 0.8.2: isolated, passwordless demo role switcher."""
 import os, re, time, sqlite3, secrets, tempfile, shutil, threading, json, hmac
 from contextlib import contextmanager
 from datetime import date, timedelta
@@ -25,6 +25,48 @@ SEED_RECORDS = {
     "store": [("product", "Домик арочный M", "Артикул DEMO-HOUSE-M · условный остаток 12 шт."), ("b2b", "Запрос ассортимента", "Тестовое КП · 20 изделий, без обязательств.")],
     "organizer": [("event", "День маленьких питомцев", "Вымышленная выставка · пример программы."), ("sponsor", "Партнёр выставки", "Демонстрационный запрос на спонсорство.")]
 }
+
+# All fixtures are fictional and scoped to each browser's disposable demo database.
+PROFILE_DATA = {
+ "buyer": ("Анна · владелец Персика и Луны", "Рязань", "Забочусь о двух маленьких питомцах. Веду дневник ухода, обустраиваю витрину и делюсь идеями с клубом.", [("Питомцы","2 · сирийский хомяк и декоративная крыса"),("Интересы","Уход, обустройство жилища, выставки"),("Цель","Обновить пространство Персика"),("Участие","Клуб владельцев")]),
+ "doctor": ("Мария · ветеринарный специалист", "Рязань", "Тестовый профиль врача по мелким млекопитающим. Демонстрирует расписание, заявки, консультации и образовательные материалы.", [("Направление","Мелкие млекопитающие"),("Форматы","Очный приём и онлайн-консультации"),("Расписание","Пн, Ср, Сб · 10:00–15:00"),("Команда","Лесная клиника (вымышленная)")]),
+ "clinic": ("Лесная клиника · тестовая команда", "Рязань", "Вымышленная клиника с филиалами, специалистами и перечнем услуг. Ведёт записи пациентов и планирует оснащение.", [("Филиалы","2 тестовых подразделения"),("Направления","Мелкие млекопитающие, диагностика"),("График","Пн–Сб · 09:00–19:00"),("Управление","Расписание, заявки, оборудование")]),
+ "breeder": ("Маленькие друзья · питомник", "Тула", "Демонстрационный питомник декоративных крыс. Ведёт карточки животных, помётов и заявки будущих владельцев.", [("Вид животных","Декоративные крысы"),("Племенная работа","Учёт животных и происхождения"),("Выпускники","Pet ID и информационные карточки"),("Связь","Тестовые заявки через Community")]),
+ "ambassador": ("Мир маленьких лап · автор", "Москва", "Демонстрационный автор контента о маленьких питомцах. Участвует в тестировании изделий и партнёрских кампаниях.", [("Площадки","Клуб Community, условные соцсети"),("Форматы","Обзоры, фото, короткие видео"),("Тематика","Жилища, уход, жизнь питомцев"),("Сотрудничество","Образцы изделий и тестовые кампании")]),
+ "store": ("Зоомаркет · тестовый поставщик", "Москва", "Демонстрационный поставщик товаров для мелких животных. Ведёт ассортимент, запросы КП и партнёрские предложения.", [("Категории","Деревянные домики, колёса, модули"),("Каналы","Розница и оптовые заявки"),("Доставка","Условная логистика по России"),("Сотрудничество","Запрос КП и образцы")]),
+ "organizer": ("День питомцев · команда выставки", "Москва", "Вымышленный организатор выставок маленьких животных. Готовит программу, заявки участников и предложения спонсорам.", [("Формат","Выставка и образовательные встречи"),("Аудитория","Владельцы, заводчики, врачи, бренды"),("Площадка","Условный выставочный зал"),("Организация","Регистрация, программа, партнёры")])
+}
+# title, details, offset in days, priority, status, existing route
+TASK_DATA = {
+ "buyer":[("Проверить список покупок","Сверить недостающие изделия в проекте Персика.",0,"high","open","/my-home?tab=shopping"),("Подготовиться к приёму","Собрать вопросы и сведения о питомце.",1,"high","progress","/bookings"),("Обновить дневник ухода","Внести наблюдения за Персиком и Луной.",0,"normal","open","/workspace?section=care"),("Посмотреть новую планировку","Открыть сохранённый проект и сравнить варианты.",2,"normal","open","/my-home?tab=projects"),("Опубликовать фото жилища","Поделиться идеей с клубом.",-1,"normal","done","/demo/publications"),("Выбрать мероприятие","Посмотреть тестовые выставки.",3,"low","open","/?view=events")],
+ "doctor":[("Принять заявку на консультацию","Проверить входящие записи владельца.",0,"high","open","/bookings"),("Подготовить расписание","Обновить доступные интервалы на неделю.",0,"high","progress","/workspace?section=schedule"),("Подготовить чек-лист приёма","Дополнить черновик образовательного материала.",1,"normal","open","/workspace?section=article"),("Проверить перечень услуг","Сверить названия и условные цены.",-1,"normal","done","/workspace?section=services"),("Ответить на вопросы клуба","Подготовить информационную публикацию без индивидуальных назначений.",2,"normal","open","/demo/publications"),("Посмотреть кабинет врача","Проверить демонстрационные инструменты.",3,"low","open","/?view=vetpro")],
+ "clinic":[("Обработать заявки пациентов","Проверить новые и подтверждённые записи.",0,"high","open","/bookings"),("Согласовать график специалистов","Сверить карточки команды.",0,"high","progress","/workspace?section=doctor"),("Проверить оснащение кабинета","Заполнить тестовую инвентарную ведомость.",1,"normal","open","/workspace?section=equipment"),("Обновить карточку филиала","Проверить описание второго подразделения.",2,"normal","open","/workspace?section=branch"),("Проверить прайс услуг","Согласовать условные цены.",-1,"normal","done","/workspace?section=services"),("Подготовить новость клиники","Сообщить о тестовом образовательном дне.",3,"low","open","/demo/publications")],
+ "breeder":[("Рассмотреть заявки будущих владельцев","Проверить демонстрационные запросы на знакомство.",0,"high","open","/bookings"),("Обновить учёт помёта А","Сверить карточки и даты в племенном учёте.",0,"high","progress","/workspace?section=litter"),("Подготовить карточку выпускника","Проверить данные условного Pet ID.",1,"normal","open","/workspace?section=graduate"),("Обновить карточку Луны","Проверить сведения о животном.",-1,"normal","done","/workspace?section=animal"),("Подготовить публикацию о питомнике","Рассказать о принципах ответственного содержания.",2,"normal","open","/demo/publications"),("Проверить инструменты питомника","Просмотреть демо-процесс заявок.",3,"low","open","/?view=breeder")],
+ "ambassador":[("Подготовить обзор домика","Составить сценарий тестового обзора.",0,"high","progress","/workspace?section=campaign"),("Проверить отчёт по продажам","Сверить тестовые начисления без реальных выплат.",0,"high","open","/workspace?section=sale"),("Отправить отзыв о прототипе","Заполнить заметки для лаборатории.",1,"normal","open","/workspace?section=idea"),("Проверить промокод","Посмотреть партнёрскую демо-кампанию.",-1,"normal","done","/?view=creator"),("Опубликовать идею для клуба","Подготовить пост о процессе тестирования.",2,"normal","open","/demo/publications"),("Обработать заявку на обзор","Проверить входящие запросы.",3,"low","open","/bookings")],
+ "store":[("Подготовить коммерческое предложение","Сверить условную заявку на 20 изделий.",0,"high","progress","/workspace?section=b2b"),("Проверить остатки","Проверить карточки товаров и условное наличие.",0,"high","open","/workspace?section=product"),("Ответить на входящую заявку","Посмотреть запрос владельца.",1,"normal","open","/bookings"),("Подобрать партнёра","Открыть демонстрационный бизнес-каталог.",2,"normal","open","/?view=business"),("Обновить ассортимент","Добавить пример карточки колеса.",-1,"normal","done","/workspace?section=product"),("Подготовить новость о товарах","Опубликовать тестовый анонс.",3,"low","open","/demo/publications")],
+ "organizer":[("Согласовать программу выставки","Проверить расписание демонстрационных событий.",0,"high","progress","/workspace?section=event"),("Обработать заявки участников","Сверить входящие регистрации.",0,"high","open","/bookings"),("Подготовить предложение спонсору","Проверить условия тестового партнёрства.",1,"normal","open","/workspace?section=sponsor"),("Посмотреть список участников","Открыть инструменты выставок.",2,"normal","open","/?view=events"),("Обновить форматы участия","Сверить условные услуги и цены.",-1,"normal","done","/workspace?section=services"),("Опубликовать анонс","Подготовить новость о программе.",3,"low","open","/demo/publications")]
+}
+PUBLICATIONS = {
+ "buyer":["Персик исследует новый домик. Собрала идеи для безопасного и удобного пространства — обсуждаем в клубе.","На выходных планирую обновить жилище Луны. Сравниваю варианты полок и укрытий в 3D."],
+ "doctor":["Готовлю образовательный материал: какие сведения о питомце полезно записать перед ветеринарным приёмом.","Приглашаю предложить темы для следующей встречи клуба. Индивидуальные назначения в комментариях не даю."],
+ "clinic":["Знакомим с демонстрационной командой Лесной клиники. В кабинете можно посмотреть перечень услуг и расписание.","Планируем учебную встречу о подготовке к визиту с маленькими питомцами. Это пример новости клиники."],
+ "breeder":["Знакомьтесь: условный помёт А. В демонстрационной карточке ведём даты, происхождение и сведения о выпускниках.","Рассказываем, какие вопросы будущий владелец может обсудить с заводчиком перед знакомством."],
+ "ambassador":["Начинаю тестовый обзор арочного домика LEGREENGO. Покажу детали конструкции и варианты размещения.","В лаборатории собираем идеи новых изделий. Делюсь заметками о том, как удобнее представить обзор."],
+ "store":["В тестовом ассортименте появились арочные домики трёх размеров и колёса. Все цены и остатки демонстрационные.","Подготовили пример оптового предложения для партнёров. Запросить его можно через рабочий кабинет."],
+ "organizer":["Готовим демонстрационную выставку «День маленьких питомцев»: знакомство с заводчиками, изделиями и экспертами.","Формируем пример программы и партнёрских пакетов. Открыта тестовая регистрация участников."]
+}
+MORE_RECORDS = {
+ "buyer":[("care","Еженедельное наблюдение","Персик · тестовая запись о рационе и активности."),("care","Дневник Луны","Запланировано обновление заметок об условиях содержания."),("habitat","Обновление витрины","Проект Дом Персика · сравнение расположения укрытий.")],
+ "doctor":[("schedule","Онлайн-окно консультаций","Среда · 12:00–14:00, условные интервалы."),("article","Темы для Академии","Подготовка к ветеринарному приёму · черновик."),("schedule","Очный приём","Понедельник · 10:00–13:00, демонстрационный график.")],
+ "clinic":[("branch","Второй филиал","Тула · вымышленное подразделение."),("doctor","Мария · ветеринарный специалист","Мелкие млекопитающие · тестовый профиль врача."),("equipment","Склад расходных материалов","Контроль условных остатков · пример учёта.")],
+ "breeder":[("animal","Племенная карточка · Марс","Вымышленная крыса · условная родословная."),("litter","Помёт Б","Плановая карточка · без фактических животных."),("graduate","Выпускник · Облако","Тестовая передача информационной карточки будущему владельцу.")],
+ "ambassador":[("campaign","Обзор колеса","Черновик партнёрской кампании · тестовый формат видео."),("sale","Тестовая продажа № 002","Сумма 2 490 ₽ · без реального начисления."),("idea","Пожелания к модулю","Обратная связь по визуализации и сборке.")],
+ "store":[("product","Колесо Ø 250 мм","DEMO-WHEEL-250 · условный остаток 8 шт."),("product","Тоннель 240 мм","DEMO-TUBE-240 · условный остаток 16 шт."),("b2b","Запрос от условного питомника","10 домиков и 5 колёс · черновик КП.")],
+ "organizer":[("event","Образовательная встреча","Демо-программа · знакомство с экспертами."),("event","Выставочная зона","Условный план размещения участников."),("sponsor","Пакет партнёра","Демо-предложение · информационное участие, без оплаты.")]
+}
+TASK_STATUS={"open":"К выполнению","progress":"В работе","done":"Выполнено"}
+TASK_PRIORITY={"high":"Высокий","normal":"Обычный","low":"Низкий"}
+
 def install(m):
     if getattr(m, "_pet_demo_installed", False):
         return
@@ -105,6 +147,7 @@ def install(m):
                 c.execute("PRAGMA foreign_keys=ON")
                 for sql in schema + indices:
                     c.execute(sql)
+                c.execute("CREATE TABLE demo_tasks(id INTEGER PRIMARY KEY,uid INTEGER NOT NULL REFERENCES users(id),title TEXT NOT NULL,body TEXT NOT NULL,due TEXT NOT NULL,priority TEXT NOT NULL,status TEXT NOT NULL,route TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL)")
                 if config:
                     c.execute("INSERT INTO habitat_config VALUES(1,?)", (config[0],))
                 ids = {}
@@ -113,8 +156,11 @@ def install(m):
                     uid = c.execute("INSERT INTO users(login,password,role,created) VALUES(?,?,?,?)", ("demo_"+role,demo_hash,role,stamp)).lastrowid
                     ids[role] = uid
                     legal = {"clinic":"company","doctor":"ip","store":"company","breeder":"private","ambassador":"private","organizer":"ip"}.get(role,"")
-                    c.execute("INSERT INTO profiles(uid,name,form,city,description,identifier,status,changed) VALUES(?,?,?,?,?,?,?,?)", (uid,name,legal,"Рязань","Вымышленный тестовый профиль. "+title,"","active",stamp))
-                    for kind, title1, description in SEED_RECORDS.get(role,[]):
+                    label,city,bio,details=PROFILE_DATA[role]
+                    c.execute("INSERT INTO profiles(uid,name,form,city,description,identifier,status,changed) VALUES(?,?,?,?,?,?,?,?)", (uid,name,legal,city,bio,"DEMO-"+role.upper(),"active",stamp))
+                    for task,body,offset,priority,status,route in TASK_DATA[role]:
+                        c.execute("INSERT INTO demo_tasks(uid,title,body,due,priority,status,route,created) VALUES(?,?,?,?,?,?,?,?)",(uid,task,body,(date.today()+timedelta(days=offset)).isoformat(),priority,status,route,stamp))
+                    for kind, title1, description in SEED_RECORDS.get(role,[])+MORE_RECORDS.get(role,[]):
                         if kind in dict(m.WORK[role]):
                             c.execute("INSERT INTO records(uid,kind,title,body,created) VALUES(?,?,?,?,?)",(uid,kind,title1,description,stamp))
                 sv = []
@@ -145,6 +191,9 @@ def install(m):
                 c.execute("INSERT INTO habitat_projects(uid,data,changed) VALUES(?,?,?)",(ids["buyer"],json.dumps(project,ensure_ascii=False),stamp))
                 for role,body in [("buyer","Показываем, как можно обустроить дом Персика. Это тестовая публикация."),("doctor","Собираем вопросы для демонстрационной статьи об уходе."),("organizer","Готовим пример выставки для владельцев маленьких питомцев.")]:
                     c.execute("INSERT INTO posts(uid,body,created) VALUES(?,?,?)",(ids[role],body,stamp))
+                for role,bodies in PUBLICATIONS.items():
+                    for idx,body in enumerate(bodies):
+                        c.execute("INSERT INTO posts(uid,body,created) VALUES(?,?,?)",(ids[role],body,stamp-(idx+1)*3600))
                 c.commit()
             except Exception:
                 c.close()
@@ -188,7 +237,7 @@ def install(m):
             return enter(request.form.get("role",""))
         u=m.fetchuser()
         current=u["role"] if demo_path() and u else ""
-        b='<div class="hero"><small>DEMO · 0.8.1</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
+        b='<div class="hero"><small>DEMO · 0.8.2</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
         b+='<div class="demo-role-grid">'
         for role,(name,title) in NAMES.items():
             b+='<section class="demo-role-card'+(' selected' if role==current else '')+'"><div class="demo-role-head"><span class="service-icon" style="background:'+m.COLORS.get(m.ROLEICON[role],"#e1e9dc")+'">'+m.icon(m.ROLEICON[role])+'</span><div><h2>'+m.s(title)+'</h2><small>'+m.s(name)+'</small></div></div><div class="demo-login">Логин: <code>demo_'+role+'</code><br>Пароль: <code>'+DEMO_PASSWORD+'</code></div>'+m.form("/demo-roles",'<input type="hidden" name="role" value="'+role+'">',"Выбран" if role==current else "Войти без пароля")+'</section>'
@@ -247,27 +296,159 @@ def install(m):
         "store":[("SHOP","Ассортимент","/workspace?section=product"),("BIZ","Запросы КП","/workspace?section=b2b"),("CLUB","Партнёры (демо)","/?view=business"),("CREATOR","Продвижение (демо)","/?view=creator"),("EVENT","Заявки","/bookings")],
         "organizer":[("EVENT","Мои мероприятия","/workspace?section=event"),("CLUB","Участники (демо)","/?view=events"),("BIZ","Спонсоры","/workspace?section=sponsor"),("CARE","Заявки","/bookings"),("VET","Услуги и цены","/workspace?section=services")]
     })
-    styles="""<style>.demotop{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;padding:7px 10px;border:1px solid #d5e0d1;background:#e8eee1;border-radius:10px;white-space:nowrap}.demo-role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.demo-role-card{background:white;border:1px solid #dce5d8;border-radius:16px;padding:14px;min-width:0}.demo-role-card.selected{border:2px solid #007c83;background:#edf5ee}.demo-role-head{display:flex;align-items:center;gap:9px}.demo-role-head h2{font-size:16px;margin:0 0 3px}.demo-login{font-size:12px;margin:12px 0;color:#526459;overflow-wrap:anywhere}.demo-role-card button{width:100%;margin:0}.demo-strip{background:#e8eee1;padding:8px 12px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:12px;margin-bottom:12px}.demo-strip a{font-weight:750;color:#007c83}.quickgrid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}@media(max-width:760px){.demo-role-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.demo-role-card{padding:10px}.demo-role-head{align-items:flex-start;flex-direction:column;gap:5px}.demo-role-head h2{font-size:13px}.demo-login{font-size:10px}.demo-role-card button{font-size:11px;padding:9px 5px}.demotop{font-size:11px;padding:6px}.demo-strip{font-size:11px}.quickgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:330px){.demo-role-grid{grid-template-columns:1fr}}</style>"""
+
+    # Demo-only work area. No task or post mutations are allowed in the ordinary DB.
+    def demo_user():
+        if not demo_path():
+            abort(403)
+        u=m.fetchuser()
+        if not u or u["role"] not in NAMES:
+            abort(403)
+        return u
+    def date_label(v):
+        try:return date.fromisoformat(v).strftime("%d.%m.%Y")
+        except ValueError:return v
+    def task_counts(uid):
+        with m.db() as c:
+            tasks=c.execute("SELECT status,due FROM demo_tasks WHERE uid=?",(uid,)).fetchall()
+            posts=c.execute("SELECT count(*) FROM posts WHERE uid=?",(uid,)).fetchone()[0]
+            bookings=c.execute("SELECT count(*) FROM bookings WHERE (buyer=? OR provider=?) AND status IN ('new','accepted')",(uid,uid)).fetchone()[0]
+        today=date.today().isoformat()
+        return dict(open=sum(t["status"]!="done" for t in tasks),today=sum(t["due"]<=today and t["status"]!="done" for t in tasks),done=sum(t["status"]=="done" for t in tasks),posts=posts,bookings=bookings)
+    def demo_dashboard(u):
+        n=task_counts(u["id"])
+        return '<section class="card demo-dashboard"><div class="sectionhead"><h2>Мой день</h2><a class="morelink" href="/demo/tasks">Все дела →</a></div><div class="demo-metrics">'+''.join('<a href="'+url+'"><small>'+title+'</small><strong>'+str(value)+'</strong></a>' for title,value,url in [("На сегодня",n["today"],"/demo/tasks?filter=today"),("Открытые дела",n["open"],"/demo/tasks"),("Заявки",n["bookings"],"/bookings"),("Публикации",n["posts"],"/demo/publications")])+'</div><div class="home-actions">'+m.link("Мои дела","/demo/tasks","")+m.link("Мои публикации","/demo/publications")+m.link("Мой профиль","/demo/profile")+'</div></section>'
+    def task_form(action,t=None):
+        d=dict(t) if t else {}
+        return m.form(action,m.field("Название дела","title",d.get("title",""),"text",'required maxlength="100"')+m.area("Описание","body",d.get("body",""))+m.field("Срок","due",d.get("due",date.today().isoformat()),"date","required")+m.select("Приоритет","priority",TASK_PRIORITY.items(),d.get("priority","normal"))+m.select("Статус","status",TASK_STATUS.items(),d.get("status","open")),"Сохранить дело" if t else "Добавить дело")
+    @app.get("/demo/tasks")
+    def demo_tasks():
+        u=demo_user();uid=u["id"];f=request.args.get("filter","all");today=date.today().isoformat()
+        if f not in ("all","today","open","progress","done"):f="all"
+        with m.db() as c:
+            a=c.execute("SELECT * FROM demo_tasks WHERE uid=? ORDER BY CASE status WHEN 'done' THEN 1 ELSE 0 END,due,CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,id",(uid,)).fetchall()
+        counts=task_counts(uid)
+        b='<div class="hero"><small>МОИ ИНСТРУМЕНТЫ</small><h1>Мои дела</h1><p>'+m.s(NAMES[u["role"]][1])+' · '+str(counts["open"])+' открытых, '+str(counts["done"])+' выполнено</p></div>'
+        b+='<div class="spacebar">'+''.join('<a class="'+('on' if f==k else '')+'" href="/demo/tasks?filter='+k+'">'+t+'</a>' for k,t in [("all","Все"),("today","Сегодня / просрочено"),("open","К выполнению"),("progress","В работе"),("done","Выполнено")])+'</div>'
+        visible=[t for t in a if f=="all" or (f=="today" and t["due"]<=today and t["status"]!="done") or t["status"]==f]
+        for t in visible:
+            tid=str(t["id"]);over=t["due"]<today and t["status"]!="done"
+            b+='<article class="card demo-task"><div class="demo-task-head"><span class="task-priority '+m.s(t["priority"])+'">'+m.s(TASK_PRIORITY[t["priority"]])+'</span>'+m.tag(TASK_STATUS[t["status"]])+'<small>'+("Просрочено · " if over else "Срок · ")+date_label(t["due"])+'</small></div><h2>'+m.s(t["title"])+'</h2><p>'+m.s(t["body"])+'</p><div class="demo-task-actions">'
+            if t["status"]!="done":
+                if t["status"]=="open":b+=m.form("/demo/tasks/"+tid+"/status",'<input type="hidden" name="status" value="progress">',"В работу")
+                b+=m.form("/demo/tasks/"+tid+"/status",'<input type="hidden" name="status" value="done">',"Выполнено")
+            else:b+=m.form("/demo/tasks/"+tid+"/status",'<input type="hidden" name="status" value="open">',"Возобновить")
+            if t["route"] in task_routes:b+=m.link("Открыть раздел",t["route"])
+            b+=m.link("Изменить","/demo/tasks/"+tid+"/edit")+'</div></article>'
+        if not visible:b+=m.note("В этом списке пока нет дел.")
+        b+=m.panel("Новое дело",task_form("/demo/tasks/new"))
+        return m.layout("Мои дела",b)
+    task_routes={t[-1] for items in TASK_DATA.values() for t in items}
+    def task_values():
+        title=request.form.get("title","").strip()[:100];body=request.form.get("body","").strip()[:1000]
+        due=request.form.get("due","");priority=request.form.get("priority","normal");status=request.form.get("status","open")
+        try:date.fromisoformat(due)
+        except ValueError:abort(400)
+        if not title or priority not in TASK_PRIORITY or status not in TASK_STATUS:abort(400)
+        return title,body,due,priority,status
+    @app.post("/demo/tasks/new")
+    def task_new():
+        u=demo_user();v=task_values()
+        with m.db() as c:
+            if c.execute("SELECT count(*) FROM demo_tasks WHERE uid=?",(u["id"],)).fetchone()[0]>=100:abort(409)
+            c.execute("INSERT INTO demo_tasks(uid,title,body,due,priority,status,created) VALUES(?,?,?,?,?,?,?)",(u["id"],*v,int(time.time())))
+        return redirect("/demo/tasks")
+    @app.route("/demo/tasks/<int:tid>/edit",methods=["GET","POST"])
+    def task_edit(tid):
+        u=demo_user()
+        with m.db() as c:
+            t=c.execute("SELECT * FROM demo_tasks WHERE id=? AND uid=?",(tid,u["id"])).fetchone()
+            if not t:abort(404)
+            if request.method=="POST":
+                c.execute("UPDATE demo_tasks SET title=?,body=?,due=?,priority=?,status=? WHERE id=? AND uid=?",(*task_values(),tid,u["id"]))
+                return redirect("/demo/tasks")
+        b=m.panel("Редактировать дело",task_form("/demo/tasks/"+str(tid)+"/edit",t))+m.form("/demo/tasks/"+str(tid)+"/delete",m.check("Подтверждаю удаление этого дела","confirm"),"Удалить")+m.link("Назад","/demo/tasks")
+        return m.layout("Изменить дело",b)
+    @app.post("/demo/tasks/<int:tid>/status")
+    def task_status(tid):
+        u=demo_user();st=request.form.get("status")
+        if st not in TASK_STATUS:abort(400)
+        with m.db() as c:
+            if c.execute("UPDATE demo_tasks SET status=? WHERE id=? AND uid=?",(st,tid,u["id"])).rowcount!=1:abort(404)
+        return redirect("/demo/tasks")
+    @app.post("/demo/tasks/<int:tid>/delete")
+    def task_delete(tid):
+        u=demo_user()
+        if request.form.get("confirm")!="1":abort(400)
+        with m.db() as c:
+            if c.execute("DELETE FROM demo_tasks WHERE id=? AND uid=?",(tid,u["id"])).rowcount!=1:abort(404)
+        return redirect("/demo/tasks")
+    @app.route("/demo/publications",methods=["GET","POST"])
+    def demo_publications():
+        u=demo_user();uid=u["id"]
+        if request.method=="POST":
+            body=request.form.get("body","").strip()[:1000]
+            if not body:abort(400)
+            with m.db() as c:
+                if c.execute("SELECT count(*) FROM posts WHERE uid=?",(uid,)).fetchone()[0]>=100:abort(409)
+                c.execute("INSERT INTO posts(uid,body,created) VALUES(?,?,?)",(uid,body,int(time.time())))
+            return redirect("/demo/publications")
+        with m.db() as c:
+            posts=c.execute("SELECT * FROM posts WHERE uid=? ORDER BY id DESC",(uid,)).fetchall()
+        b='<div class="hero"><small>КЛУБ</small><h1>Мои публикации</h1><p>Посты от вашего демонстрационного профиля. Они доступны другим ролям в этой же тестовой базе.</p></div>'+m.panel("Новая публикация",m.form("/demo/publications",m.area("Текст","body"),"Опубликовать"))+m.link("Открыть общую ленту","/feed")
+        for p in posts:
+            b+=m.panel(time.strftime("%d.%m.%Y",time.localtime(p["created"])),'<p class="pre">'+m.s(p["body"])+'</p>'+m.form("/demo/publications/"+str(p["id"])+"/delete",m.check("Подтверждаю удаление","confirm"),"Удалить"))
+        return m.layout("Мои публикации",b)
+    @app.post("/demo/publications/<int:pid>/delete")
+    def demo_post_delete(pid):
+        u=demo_user()
+        if request.form.get("confirm")!="1":abort(400)
+        with m.db() as c:
+            if c.execute("DELETE FROM posts WHERE id=? AND uid=?",(pid,u["id"])).rowcount!=1:abort(404)
+        return redirect("/demo/publications")
+    @app.route("/demo/profile",methods=["GET","POST"])
+    def demo_profile():
+        u=demo_user();role=u["role"]
+        if request.method=="POST":
+            name=request.form.get("name","").strip()[:100];city=request.form.get("city","").strip()[:60];bio=request.form.get("description","").strip()[:1000]
+            if not name or not city or not bio:abort(400)
+            # Do not permit a public-facing demo to masquerade as an ordinary profile.
+            if not name.startswith("Демо · "):name=("Демо · "+name)[:100]
+            with m.db() as c:c.execute("UPDATE profiles SET name=?,city=?,description=?,changed=? WHERE uid=?",(name,city,bio,int(time.time()),u["id"]))
+            return redirect("/demo/profile")
+        label,city,bio,details=PROFILE_DATA[role]
+        b='<div class="hero"><small>LEGREENGO ID · ДЕМО</small><h1>'+m.s(u["name"])+'</h1><p>'+m.s(label)+' · '+m.s(u["city"])+'</p>'+m.tag("Тестовый профиль")+'</div>'
+        b+=m.panel("О профиле",'<p>'+m.s(u["description"])+'</p>'+''.join(m.row(k,v) for k,v in details)+m.row("Логин","demo_"+role)+m.row("Контакт","demo_"+role+"@example.invalid"))
+        b+=demo_dashboard(u)+m.panel("Изменить тестовые сведения",m.form("/demo/profile",m.field("Имя / название","name",u["name"],"text",'required maxlength="100"')+m.field("Город","city",u["city"],"text",'required maxlength="60"')+m.area("О себе","description",u["description"])))+m.link("Рабочий кабинет","/cabinet")
+        return m.layout("Демо-профиль",b)
+    styles="""<style>.demotop{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;padding:7px 10px;border:1px solid #d5e0d1;background:#e8eee1;border-radius:10px;white-space:nowrap}.demo-role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.demo-role-card{background:white;border:1px solid #dce5d8;border-radius:16px;padding:14px;min-width:0}.demo-role-card.selected{border:2px solid #007c83;background:#edf5ee}.demo-role-head{display:flex;align-items:center;gap:9px}.demo-role-head h2{font-size:16px;margin:0 0 3px}.demo-login{font-size:12px;margin:12px 0;color:#526459;overflow-wrap:anywhere}.demo-role-card button{width:100%;margin:0}.demo-strip{background:#e8eee1;padding:8px 12px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:12px;margin-bottom:12px}.demo-strip a{font-weight:750;color:#007c83}.quickgrid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.demo-dashboard .sectionhead{margin:0 0 10px}.demo-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.demo-metrics a{background:#e8eee1;border:1px solid #dce5d8;border-radius:12px;padding:12px;min-width:0}.demo-metrics a:nth-child(2){background:#e8efeb}.demo-metrics a:nth-child(3){background:#f0e7d7}.demo-metrics a:nth-child(4){background:#dceceb}.demo-metrics strong{display:block;font-size:25px;margin-top:3px}.demo-task-head,.demo-task-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.demo-task-head{margin-bottom:10px}.demo-task-actions form{margin:0}.demo-task h2{margin-bottom:5px}.demo-task p{font-size:13px;color:#526459}.task-priority{border-radius:8px;padding:4px 8px;font-size:11px;background:#edf0e9}.task-priority.high{background:#f2dfd9;color:#7c4038}.task-priority.low{background:#e6ecef;color:#455f70}@media(max-width:760px){.demo-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.demo-metrics a{padding:9px}.demo-task-actions .btn,.demo-task-actions button{font-size:11px;padding:8px}}@media(max-width:760px){.demo-role-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.demo-role-card{padding:10px}.demo-role-head{align-items:flex-start;flex-direction:column;gap:5px}.demo-role-head h2{font-size:13px}.demo-login{font-size:10px}.demo-role-card button{font-size:11px;padding:9px 5px}.demotop{font-size:11px;padding:6px}.demo-strip{font-size:11px}.quickgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:330px){.demo-role-grid{grid-template-columns:1fr}}</style>"""
     def layout(title,body,office=False,legacy=False):
         if office:
             return original_layout(title,body,office,legacy)
         u=m.fetchuser()
         current=bool(demo_path() and u)
         if current:
+            if request.path=="/" and not request.args.get("view"):
+                body=demo_dashboard(u)+body
             body='<div class="demo-strip"><span>Демо · '+m.s(NAMES.get(u["role"],("",""))[1])+'</span><a href="/demo-roles">Сменить роль →</a></div>'+body
         html=original_layout(title,body,office,legacy)
-        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 0.8.1</small>",1)
+        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 0.8.2</small>",1)
         html=html.replace('<a class="idtop" href="/id"', '<a class="demotop" href="/demo-roles">'+("Сменить роль" if current else "Демо")+'</a><a class="idtop" href="/id"',1)
         return html
     m.layout=layout
     def navigation(u,office):
         html=original_navigation(u,office)
         if not office:
-            # Separate link in all roles without duplicate paths.
+            # Put daily work immediately below the role identity, with no duplicate routes.
+            if demo_path() and u:
+                personal=m.navitem("USER","Мой профиль","/demo/profile")+m.navitem("EVENT","Мои дела","/demo/tasks")+m.navitem("CLUB","Мои публикации","/demo/publications")
+                html=html.replace('<div class="navcaption">',personal+'<div class="navcaption">',1)
             html=html.replace("</aside>",m.navitem("USER","Демо · Сменить роль" if demo_path() else "Демо-профили","/demo-roles")+"</aside>",1)
         return html
     m.navigation=navigation
     def identity():
+        if demo_path() and m.fetchuser():
+            return redirect("/demo/profile")
         html=original_identity()
         if isinstance(html,str):
             html=html.replace('<div class="idcenter">','<div class="idcenter"><div class="demo-strip"><span>Посмотрите все типы кабинетов</span><a href="/demo-roles">Открыть демо →</a></div>',1)
@@ -308,6 +489,27 @@ def install(m):
                         assert cl.get(url,base_url=m.ORIGIN).status_code in (200,302),(role,url)
                 for role in NAMES:
                     switch(role)
+                    page=cl.get("/demo/tasks",base_url=m.ORIGIN)
+                    assert page.status_code==200 and TASK_DATA[role][0][0] in page.get_data(as_text=True)
+                    page=cl.get("/demo/publications",base_url=m.ORIGIN)
+                    assert page.status_code==200 and PUBLICATIONS[role][0] in page.get_data(as_text=True)
+                    page=cl.get("/demo/profile",base_url=m.ORIGIN)
+                    assert page.status_code==200 and PROFILE_DATA[role][0] in page.get_data(as_text=True)
+                switch("buyer")
+                t=token("/demo/tasks")
+                assert cl.post("/demo/tasks/1/status",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"status":"done"}).status_code==302
+                assert TASK_DATA["buyer"][0][0] in cl.get("/demo/tasks?filter=done",base_url=m.ORIGIN).get_data(as_text=True)
+                assert cl.post("/demo/tasks/new",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"title":"Новое тестовое дело","body":"Проверка","due":date.today().isoformat(),"priority":"normal","status":"open"}).status_code==302
+                switch("doctor")
+                t=token("/demo/tasks")
+                assert cl.post("/demo/tasks/1/status",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"status":"open"}).status_code==404
+                switch("buyer")
+                assert "Новое тестовое дело" in cl.get("/demo/tasks",base_url=m.ORIGIN).get_data(as_text=True)
+                t=token("/demo/publications")
+                assert cl.post("/demo/publications",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"body":"Проверочная публикация 082"}).status_code==302
+                switch("clinic")
+                assert "Проверочная публикация 082" in cl.get("/feed",base_url=m.ORIGIN).get_data(as_text=True)
+                assert "Проверочная публикация 082" not in cl.get("/demo/publications",base_url=m.ORIGIN).get_data(as_text=True)
                 switch("buyer")
                 assert "Персик" in cl.get("/my-home?tab=pets",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "Дом Персика" in cl.get("/my-home?tab=projects",base_url=m.ORIGIN).get_data(as_text=True)
@@ -316,11 +518,12 @@ def install(m):
                 other=app.test_client()
                 assert "Первичная консультация" not in other.get("/catalog?role=doctor",base_url=m.ORIGIN).get_data(as_text=True)
                 assert other.post("/demo-roles",base_url=m.ORIGIN,data={"role":"doctor"}).status_code==403
+                assert other.get("/demo/tasks",base_url=m.ORIGIN).status_code==403
                 with real_db() as c:
                     assert c.execute("SELECT count(*) FROM users").fetchone()[0]==0
                 t=token("/login?role=doctor")
                 assert cl.post("/login",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":"doctor","login":"demo_doctor","password":DEMO_PASSWORD,"csrf":t}).status_code==302
-                print("PET DEMO SELFTEST PASS 0.8.1: seven passwordless roles, role menus, seeded pets and projects, reserved credentials, sandbox isolation, staff denied, CSRF protected",flush=True)
+                print("PET DEMO SELFTEST PASS 0.8.2: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected",flush=True)
         finally:
             m.DB=old
     test()
