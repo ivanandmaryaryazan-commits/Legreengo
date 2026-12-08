@@ -1,4 +1,4 @@
-/* Pet Community 0.8.3 — progressive motion, no scroll hijacking. */
+/* Pet Community 0.8.5 — GSAP + Lenis; native touch and reduced-motion fallback. */
 (() => {
   "use strict";
   const G = window.gsap, ST = window.ScrollTrigger;
@@ -15,6 +15,28 @@
   try { preference = localStorage.getItem(storageKey) !== "off"; } catch (_) {}
   let ctx = null, observers = [], removeHandlers = [], menuTween = null, sloganTween = null;
   let active = false;
+  let lenis = null, lenisTick = null;
+  const stopLenis = () => {
+    if (lenisTick) { G.ticker.remove(lenisTick); lenisTick = null; }
+    if (lenis) { lenis.destroy(); lenis = null; }
+    document.body.dataset.petScroll = "native";
+    G.ticker.lagSmoothing(500,33);
+  };
+  const startLenis = () => {
+    if (typeof window.Lenis !== "function") return;
+    try {
+      lenis = new window.Lenis({autoRaf:false, smoothWheel:true, syncTouch:false, lerp:0.11, wheelMultiplier:0.9, infinite:false, anchors:false,
+        prevent: node => node instanceof Element && node.matches("#site-nav,textarea,input,select,dialog,[role=dialog],[data-lenis-prevent],.modal,.scrollable,iframe")});
+      lenis.on("scroll", ST.update);
+      lenisTick = time => lenis && lenis.raf(time * 1000);
+      G.ticker.add(lenisTick);
+      G.ticker.lagSmoothing(0);
+      document.body.dataset.petScroll = "lenis";
+    } catch (e) {
+      stopLenis();
+      console.warn("Pet Community: native scrolling fallback",e);
+    }
+  };
   const state = {x: 0, y: 0, scrollY: 0};
   const paint = () => layers.forEach(l => {
     const d = Number(l.dataset.depth) || 0;
@@ -23,6 +45,7 @@
   });
   const clean = () => {
     active = false;
+    stopLenis();
     observers.forEach(o => o.disconnect()); observers = [];
     removeHandlers.forEach(f => f()); removeHandlers = [];
     if (menuTween) { menuTween.revert(); menuTween = null; }
@@ -99,6 +122,7 @@
       });
       o.observe(nav,{attributes:true,attributeFilter:["class"]}); observers.push(o);
     }
+    startLenis();
     ST.refresh();
   };
   const update = () => {
