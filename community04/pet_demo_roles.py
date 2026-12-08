@@ -1,4 +1,4 @@
-"""Pet Community 0.8.3: isolated, passwordless demo role switcher."""
+"""Pet Community 0.8.4: isolated, passwordless demo role switcher."""
 import os, re, time, sqlite3, secrets, tempfile, shutil, threading, json, hmac
 from contextlib import contextmanager
 from datetime import date, timedelta
@@ -237,7 +237,7 @@ def install(m):
             return enter(request.form.get("role",""))
         u=m.fetchuser()
         current=u["role"] if demo_path() and u else ""
-        b='<div class="hero"><small>DEMO · 0.8.3</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
+        b='<div class="hero"><small>DEMO · 0.8.4</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
         b+='<div class="demo-role-grid">'
         for role,(name,title) in NAMES.items():
             b+='<section class="demo-role-card'+(' selected' if role==current else '')+'"><div class="demo-role-head"><span class="service-icon" style="background:'+m.COLORS.get(m.ROLEICON[role],"#e1e9dc")+'">'+m.icon(m.ROLEICON[role])+'</span><div><h2>'+m.s(title)+'</h2><small>'+m.s(name)+'</small></div></div><div class="demo-login">Логин: <code>demo_'+role+'</code><br>Пароль: <code>'+DEMO_PASSWORD+'</code></div>'+m.form("/demo-roles",'<input type="hidden" name="role" value="'+role+'">',"Выбран" if role==current else "Войти без пароля")+'</section>'
@@ -423,12 +423,28 @@ def install(m):
         return m.layout("Демо-профиль",b)
     # Locally vendored, pinned GSAP assets; no third-party runtime requests.
     motion_assets=Path(__file__).with_name("motion")
-    motion_files={"gsap.min.js","ScrollTrigger.min.js","pet-motion.js"}
+    motion_files={"gsap.min.js","ScrollTrigger.min.js","pet-motion.js","pet-themes.js","pet-themes.css"}
     @app.get("/motion/<name>")
     def motion_asset(name):
         if name not in motion_files:
             abort(404)
-        return send_from_directory(motion_assets,name,mimetype="application/javascript")
+        return send_from_directory(motion_assets,name,mimetype="text/css" if name.endswith(".css") else "application/javascript")
+    # Reversible design studies: stored only in the visitor's browser.
+    THEMES=[
+        ("natural","Natural Editorial","#E1E9DC","#273E34","#007C83","#273E34","#FFFFFF","#273E34","#FFFFFF","#C5D8BE","Текущий природный стиль. Спокойный и мягкий."),
+        ("forest","Forest Volt","#173C32","#C5F700","#FAFBF5","#173C32","#FFFFFF","#C5F700","#173C32","#9CC45B","Лесной зелёный, лайм и молочный. Природа с современной энергией."),
+        ("ocean","Ocean Ember","#0A1430","#0297DE","#FC734D","#0A1430","#FFFFFF","#FC734D","#0A1430","#0297DE","Глубокий синий, электрический голубой и коралл. Технологичный характер."),
+        ("sapphire","Sapphire Jade","#0042AC","#00D3FB","#83FD80","#0042AC","#FFFFFF","#83FD80","#143527","#00D3FB","Сапфир, морская волна и неоновый нефрит. Самый смелый цифровой образ."),
+        ("lagoon","Lagoon Coral","#007C83","#FDFDFE","#F36B50","#D7F1EE","#143F43","#F36B50","#153332","#FFFFFF","Фирменная бирюза, светлая основа и тёплый коралл. Баланс бренда и удобства.")
+    ]
+    @app.get("/appearance")
+    def appearance():
+        b='<div class="hero"><small>LEGREENGO · COLOR LAB</small><h1>Пять вариантов оформления</h1><p>Выберите палитру и откройте настоящую главную страницу. Выбор сохраняется только в этом браузере; функции и данные остаются прежними.</p></div>'
+        b+='<div class="pet-theme-current">Текущий вариант: <b data-pet-theme-current>Natural Editorial</b></div><div class="pet-theme-grid">'
+        for key,name,c1,c2,c3,bg,fg,btn,btext,glow,desc in THEMES:
+            b+='<article class="pet-theme-card"><div class="pet-theme-sample" style="background:'+bg+';color:'+fg+';--sample-glow:'+glow+'"><small>LEGREENGO.</small><strong>Большое счастье в маленьких лапках.</strong><i style="background:'+btn+';color:'+btext+'">Открыть мой мир →</i></div><h2>'+m.s(name)+'</h2><p>'+m.s(desc)+'</p><div class="pet-theme-swatch" aria-label="Цветовая палитра">'+''.join('<span style="background:'+c+'" title="'+c+'"></span>' for c in (c1,c2,c3))+'</div><a class="pet-theme-open" data-pet-theme-choice="'+key+'" href="/?theme='+key+'">Посмотреть на сайте →</a></article>'
+        b+='</div>'+m.note("Оформление является визуальным экспериментом. Административная панель, 3D-планировщик и встроенные архивные демо-разделы не меняются.")+m.link("Вернуть Natural Editorial","/?theme=natural")
+        return m.layout("Оформление · Color Lab",b)
     def motion_page(legacy=False):
         return not legacy and not request.args.get("view") and request.path not in ("/my-home","/my-home/quick","/space") and not request.path.startswith("/my-home/")
     def add_motion(html):
@@ -452,9 +468,12 @@ def install(m):
                 body=demo_dashboard(u)+body
             body='<div class="demo-strip"><span>Демо · '+m.s(NAMES.get(u["role"],("",""))[1])+'</span><a href="/demo-roles">Сменить роль →</a></div>'+body
         html=original_layout(title,body,office,legacy)
-        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 0.8.3</small>",1)
+        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 0.8.4</small>",1)
         html=html.replace('<a class="idtop" href="/id"', '<a class="demotop" href="/demo-roles">'+("Сменить роль" if current else "Демо")+'</a><a class="idtop" href="/id"',1)
-        if motion_page(legacy):html=add_motion(html)
+        if motion_page(legacy):
+            html=add_motion(html)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-themes.css"><script src="/motion/pet-themes.js"></script></head>',1)
+            html=html.replace('<a class="idtop" href="/id"','<a class="pet-theme-link" href="/appearance" aria-label="Оформление"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3c-.8-.9-.2-2.7 1.3-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/></svg><span>Цвет</span></a><a class="idtop" href="/id"',1)
         return html
     m.layout=layout
     def navigation(u,office):
@@ -464,7 +483,7 @@ def install(m):
             if demo_path() and u:
                 personal=m.navitem("USER","Мой профиль","/demo/profile")+m.navitem("EVENT","Мои дела","/demo/tasks")+m.navitem("CLUB","Мои публикации","/demo/publications")
                 html=html.replace('<div class="navcaption">',personal+'<div class="navcaption">',1)
-            html=html.replace("</aside>",m.navitem("USER","Демо · Сменить роль" if demo_path() else "Демо-профили","/demo-roles")+('<button type="button" class="pet-motion-toggle out" data-pet-motion-toggle aria-pressed="true">Эффекты: вкл.</button>' if motion_page() else "")+"</aside>",1)
+            html=html.replace("</aside>",m.navitem("USER","Демо · Сменить роль" if demo_path() else "Демо-профили","/demo-roles")+(m.navitem("GRID","Оформление · Color Lab","/appearance") if motion_page() else "")+('<button type="button" class="pet-motion-toggle out" data-pet-motion-toggle aria-pressed="true">Эффекты: вкл.</button>' if motion_page() else "")+"</aside>",1)
         return html
     m.navigation=navigation
     def identity():
@@ -544,6 +563,12 @@ def install(m):
                 assert "/motion/gsap.min.js" in page and "window.PET_NATIVE_HERO=function()" in page
                 assert "/motion/pet-motion.js" not in other.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
                 assert other.get("/motion/not-allowed.js",base_url=m.ORIGIN).status_code==404
+                lab=other.get("/appearance",base_url=m.ORIGIN)
+                assert lab.status_code==200 and all(name in lab.get_data(as_text=True) for name in ("Natural Editorial","Forest Volt","Ocean Ember","Sapphire Jade","Lagoon Coral"))
+                assert other.get("/motion/pet-themes.css",base_url=m.ORIGIN).mimetype=="text/css"
+                assert other.get("/motion/pet-themes.js",base_url=m.ORIGIN).status_code==200
+                assert "/motion/pet-themes.js" in other.get("/?theme=forest",base_url=m.ORIGIN).get_data(as_text=True)
+                assert "/motion/pet-themes.js" not in other.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "Первичная консультация" not in other.get("/catalog?role=doctor",base_url=m.ORIGIN).get_data(as_text=True)
                 assert other.post("/demo-roles",base_url=m.ORIGIN,data={"role":"doctor"}).status_code==403
                 assert other.get("/demo/tasks",base_url=m.ORIGIN).status_code==403
@@ -551,7 +576,7 @@ def install(m):
                     assert c.execute("SELECT count(*) FROM users").fetchone()[0]==0
                 t=token("/login?role=doctor")
                 assert cl.post("/login",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":"doctor","login":"demo_doctor","password":DEMO_PASSWORD,"csrf":t}).status_code==302
-                print("PET DEMO SELFTEST PASS 0.8.3: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded",flush=True)
+                print("PET DEMO SELFTEST PASS 0.8.4: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, five reversible color studies and local theme assets",flush=True)
         finally:
             m.DB=old
     test()
