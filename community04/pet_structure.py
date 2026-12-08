@@ -1,9 +1,9 @@
-"""Structure Lab: six live, reversible home layouts. No change to HOME_UI."""
+"""Structure Lab: nine live, reversible home layouts. No change to HOME_UI."""
 import json, time
 from datetime import date
 from flask import request, redirect, abort
 
-MODES={"club":"Living Club","life":"Pet Universe","studio":"Community Studio","journal":"Field Notes","signal":"Signal","orbit":"Orbit"}
+MODES={"club":"Living Club","life":"Pet Universe","studio":"Community Studio","journal":"Field Notes","signal":"Signal","orbit":"Orbit","atlas":"Atlas","dispatch":"Dispatch","workshop":"Workshop"}
 ROLE_NAMES={"buyer":"Владелец питомца","doctor":"Ветеринар / ратолог","clinic":"Ветеринарная клиника","breeder":"Питомник / заводчик","ambassador":"Амбассадор","store":"Магазин / производитель","organizer":"Организатор выставок"}
 DRAWING='<svg class="sl-drawing" viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-label="Условная схема жилища"><path d="M28 105 145 45 274 107 157 166Z M28 105V41L145 1l129 62v44 M145 1v44 M157 166v-62l117-41 M28 41l129 63 M28 105v8l129 61 117-60v-7"/><path d="M57 99V65l43-22 41 20v33l-43 22Z M57 65l41 20 43-22 M98 85v33 M57 65l21-29 63 27-43 22Z M73 105V92q5-10 12 5v14"/><ellipse cx="207" cy="91" rx="25" ry="33" transform="rotate(-22 207 91)"/><ellipse cx="207" cy="91" rx="18" ry="25" transform="rotate(-22 207 91)"/><path d="M207 58v-11m0 77v14m-20 1h40M162 136l30-15 35 17-30 15z" /><circle cx="145" cy="45" r="3" fill="var(--sl-accent)"/></svg>'
 
@@ -37,7 +37,7 @@ def install(m,demo_path,task_counts,enter):
             "signal":[("CHAT","Диалоги","/structure/signal"),("EVENT","Записи","/bookings"),("GRID","Сервисы","/structure/orbit"),("CLUB","Клуб","/structure/club"),("USER","ID","/id")],
             "orbit":[("GRID","Карта","/structure/orbit"),("PET","Питомцы","/my-home?tab=pets"),("VET","Вет","/catalog?role=doctor"),("CLUB","Клуб","/structure/club"),("USER","ID","/id")]
         }
-        return '<nav class="sl-dock" aria-label="Главные разделы">'+''.join(a(url,title,"sl-dock-item"+(" active" if i==0 else ""),ico) for i,(ico,title,url) in enumerate(rows[mode]))+'</nav>'
+        return '<nav class="sl-dock" aria-label="Главные разделы">'+''.join(a(url,title,"sl-dock-item"+(" active" if i==0 else ""),ico) for i,(ico,title,url) in enumerate(rows.get(mode,[("GRID","Обзор","/structure/"+mode),("CLUB","Клуб","/structure/club"),("PET","Питомцы","/structure/life"),("CHAT","Диалоги","/structure/signal"),("USER","ID","/id")])) )+'</nav>'
     @app.post("/structure/enter")
     def structure_enter():
         mode=request.form.get("mode","");role=request.form.get("role","")
@@ -233,15 +233,48 @@ def install(m,demo_path,task_counts,enter):
         b+='</div><div class="sl-orbitdetail"><div class="sl-orbitnumber">0'+str(list(ZONES).index(zone)+1)+' / 06</div>'+m.icon(ico)+'<h2>'+title+'</h2><p>'+desc+'</p>'+nav(rows)+'</div></div><div class="sl-orbitbottom"><span>Нужный сервис — в один переход.</span>'+a("/structure","Другие структуры ↗")+'</div>'
         return b
 
+    def atlas(u):
+        q=request.args.get("q","").strip()[:80].casefold()
+        b='<div class="sl-atlashead"><small>ATLAS / УКАЗАТЕЛЬ</small><h1>Найти своё.</h1><form method="get" action="/structure/atlas"><input name="q" aria-label="Поиск сервиса" placeholder="Например, врач или жилище" value="'+esc(q)+'"><button>Найти</button></form></div><div class="sl-atlasindex">'
+        count=0
+        for i,(key,(ico,title,desc,links)) in enumerate(ZONES.items(),1):
+            matches=[(ic,t,url) for ic,t,url in links if not q or q in (title+" "+desc+" "+t).casefold()]
+            if not matches:continue
+            count+=len(matches)
+            b+='<section><span class="sl-atlasnum">'+str(i).zfill(2)+'</span><div><h2>'+esc(title)+'</h2><small>'+esc(desc)+'</small></div><div>'+nav(matches)+'</div></section>'
+        return b+('</div><p>Найдено переходов: '+str(count)+'</p>')
+    def dispatch(u):
+        b='<div class="sl-dispatchhead"><small>DISPATCH / '+date.today().strftime("%d.%m.%Y")+'</small><h1>Что нового?</h1><p>Единая хронология публикаций и личных дел.</p></div>'
+        if not u:return b+demo_entry("dispatch")
+        events=[]
+        if demo_path():
+            with m.db() as c:
+                for r in c.execute("SELECT posts.body,posts.created,profiles.name FROM posts LEFT JOIN profiles ON profiles.uid=posts.uid ORDER BY posts.id DESC LIMIT 20").fetchall():
+                    events.append((time.strftime("%Y-%m-%d",time.localtime(r["created"])),"Клуб",r["name"] or "Участник",r["body"],"/structure/club"))
+            for t in task_rows(u):
+                events.append((str(t["due"]),"Дело",t["title"],"Выполнено" if t["status"]=="done" else "Открыто","/demo/tasks"))
+        kind=request.args.get("kind","all")
+        b+='<nav class="sl-dispatchfilters">'+''.join(a("/structure/dispatch?kind="+k,t,"sl-ghost") for k,t in [("all","Всё"),("post","Клуб"),("task","Дела")])+'</nav><div class="sl-dispatchstream">'
+        for day,typ,title,body,url in sorted(events,key=lambda e:e[0],reverse=True):
+            if kind=="post" and typ!="Клуб" or kind=="task" and typ!="Дело":continue
+            b+='<article><time>'+esc(day)+'</time><span class="sl-dispatchdot"></span><div><small>'+esc(typ)+'</small><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p>'+a(url,"Открыть →")+'</div></article>'
+        return b+'</div>'
+    def workshop(u):
+        b='<div class="sl-workshophead"><small>WORKSHOP / МАСТЕРСКАЯ</small><h1>Собери свой мир.</h1><p>От идеи до готового жилища — три последовательных шага.</p></div><div class="sl-workshopsteps">'
+        steps=[("01","Изучить","Найти идеи и опыт других владельцев","/structure/journal","Читать журнал"),("02","Спроектировать","Открыть существующий планировщик жилища","/my-home","Открыть 3D"),("03","Обсудить","Поделиться результатом с сообществом","/structure/club","Перейти в клуб")]
+        for n,t,d,url,label in steps:
+            b+='<section><div class="sl-workshopnumber">'+n+'</div><div><h2>'+t+'</h2><p>'+d+'</p>'+a(url,label+" ↗","sl-ghost")+'</div>'+ (DRAWING if n=="02" else '<div class="sl-workshopmark">'+m.icon("EDU" if n=="01" else "CLUB")+'</div>')+'</section>'
+        return b+'</div><div class="sl-workshopfoot">'+a("/my-home?tab=pets","Карточки питомцев")+a("/my-home?tab=shopping","Список покупок")+'</div>'
+
     @app.get("/structure")
     def structure_index():
-        b='<div class="sl-root sl-club"><small>Structure Lab / 0.9.2</small><h1>Шесть способов жить в Community.</h1><p>Структуры независимы от цветовых тем. Данные и аккаунты общие.</p><div class="sl-choice">'
-        for key,title,desc in [("club","Living Club","Лента, публикации, общение"),("life","Pet Universe","Питомцы, события, жилище"),("studio","Community Studio","Дела, расписание, рабочие инструменты"),("journal","Field Notes","Журнал, рубрики, редакционные материалы"),("signal","Signal","Личные диалоги, поиск собеседников"),("orbit","Orbit","Карта экосистемы и направлений")]:
+        b='<div class="sl-root sl-club"><small>Structure Lab / 0.9.3</small><h1>Девять способов жить в Community.</h1><p>Структуры независимы от цветовых тем. Данные и аккаунты общие.</p><div class="sl-choice">'
+        for key,title,desc in [("club","Living Club","Лента, публикации, общение"),("life","Pet Universe","Питомцы, события, жилище"),("studio","Community Studio","Дела, расписание, рабочие инструменты"),("journal","Field Notes","Журнал, рубрики, редакционные материалы"),("signal","Signal","Личные диалоги, поиск собеседников"),("orbit","Orbit","Карта экосистемы и направлений"),("atlas","Atlas","Поисковый указатель сервисов"),("dispatch","Dispatch","Хронология событий"),("workshop","Workshop","Маршрут создания жилища")]:
             b+='<a class="sl-choicecard sl-'+key+'" href="/structure/'+key+'"><small>'+key+'</small><h2>'+title+'</h2><p>'+desc+'</p><span>Открыть ↗</span></a>'
         return m.layout("Структура",b+'</div>'+a("/appearance","Цветовые темы →")+'</div>')
     @app.get("/structure/<mode>")
     def structure(mode):
         if mode not in MODES:abort(404)
         u=m.fetchuser()
-        b='<div class="sl-root sl-'+mode+'" data-structure="'+mode+'">'+tabs(mode)+{"club":club,"life":life,"studio":studio,"journal":journal,"signal":signal,"orbit":orbit}[mode](u)+dock(mode)+'</div>'
+        b='<div class="sl-root sl-'+mode+'" data-structure="'+mode+'">'+tabs(mode)+{"club":club,"life":life,"studio":studio,"journal":journal,"signal":signal,"orbit":orbit,"atlas":atlas,"dispatch":dispatch,"workshop":workshop}[mode](u)+dock(mode)+'</div>'
         return m.layout(MODES[mode],b)
