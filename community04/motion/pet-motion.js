@@ -109,7 +109,7 @@
           obs.observe(slogan,{childList:true,characterData:true,subtree:true}); observers.push(obs);
         }
       }
-      animateOnce(document.querySelectorAll(".editorial .tile,.shortcutrow > a,.servicegrid > a"),mobile?6:10);
+      animateOnce(document.querySelectorAll(".editorial .tile,.flag-card,.flag-feature,.shortcutrow > a,.servicegrid > a"),mobile?6:10);
       animateOnce(document.querySelectorAll(".demo-role-card,.demo-metrics > a,.quickgrid > a"),6);
       animateOnce(document.querySelectorAll(".home-club"),8);
     });

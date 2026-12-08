@@ -1,4 +1,4 @@
-"""Pet Community 0.8.6: isolated, passwordless demo role switcher."""
+"""Pet Community 0.9.0: isolated, passwordless demo role switcher."""
 import os, re, time, sqlite3, secrets, tempfile, shutil, threading, json, hmac
 from contextlib import contextmanager
 from datetime import date, timedelta
@@ -237,7 +237,7 @@ def install(m):
             return enter(request.form.get("role",""))
         u=m.fetchuser()
         current=u["role"] if demo_path() and u else ""
-        b='<div class="hero"><small>DEMO · 0.8.6</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
+        b='<div class="hero"><small>DEMO · 0.9.0</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
         b+='<div class="demo-role-grid">'
         for role,(name,title) in NAMES.items():
             b+='<section class="demo-role-card'+(' selected' if role==current else '')+'"><div class="demo-role-head"><span class="service-icon" style="background:'+m.COLORS.get(m.ROLEICON[role],"#e1e9dc")+'">'+m.icon(m.ROLEICON[role])+'</span><div><h2>'+m.s(title)+'</h2><small>'+m.s(name)+'</small></div></div><div class="demo-login">Логин: <code>demo_'+role+'</code><br>Пароль: <code>'+DEMO_PASSWORD+'</code></div>'+m.form("/demo-roles",'<input type="hidden" name="role" value="'+role+'">',"Выбран" if role==current else "Войти без пароля")+'</section>'
@@ -423,14 +423,25 @@ def install(m):
         return m.layout("Демо-профиль",b)
     # Locally vendored, pinned GSAP assets; no third-party runtime requests.
     motion_assets=Path(__file__).with_name("motion")
-    motion_files={"gsap.min.js","ScrollTrigger.min.js","pet-motion.js","pet-themes.js","pet-themes.css","lenis.min.js","lenis.css"}
+    motion_files={"gsap.min.js","ScrollTrigger.min.js","pet-motion.js","pet-themes.js","pet-themes.css","lenis.min.js","lenis.css","pet-hairline.js"}
+    hairline_files={"hairline-kernel.js":"kernel.js","hairline-riffle.js":"examples/riffle.js"}
     @app.get("/motion/<name>")
     def motion_asset(name):
+        if name in hairline_files:
+            source=Path(__file__).resolve().parent.parent/".agents"/"skills"/"hairline-create"
+            return send_from_directory(source,hairline_files[name],mimetype="application/javascript")
         if name not in motion_files:
             abort(404)
         return send_from_directory(motion_assets,name,mimetype="text/css" if name.endswith(".css") else "application/javascript")
     # Reversible design studies: stored only in the visitor's browser.
+    FLAGSHIP_KEYS={"tomato","olive","jade","lime","polar","storm"}
     THEMES=[
+        ("tomato","Oat Forest · Tomato","#F2E9D8","#1D4A35","#F2462E","#1D4A35","#FFF8EB","#F2462E","#18251F","#1D4A35","Овсяное молоко, лесной зелёный, томатный. Тёплая природная идентичность с выразительным акцентом."),
+        ("olive","Desert Olive · Signal","#E9DEC5","#5B5E3C","#FFD21F","#5B5E3C","#FFF8EB","#FFD21F","#302F20","#5B5E3C","Песочный, оливковый и сигнальный жёлтый. Природная редакционная композиция."),
+        ("jade","Ecru Mulberry · Jade","#F1E8DA","#421D35","#00C46E","#F1E8DA","#421D35","#00C46E","#152A20","#F1E8DA","Экрю, чернила шелковицы, нефрит. Бутиковая тема для сообщества и экспертного контента."),
+        ("lime","Almond Aubergine · Lime","#F1E7D7","#40182F","#C8FF1A","#40182F","#FFF8EB","#C8FF1A","#292E18","#40182F","Миндальное молоко, баклажановый, лайм. Самый смелый редакционный вариант."),
+        ("polar","Polar Glacier · Racing","#F6F8F9","#244D62","#E4002B","#D4E6F0","#244D62","#E4002B","#FFFFFF","#D4E6F0","Полярный белый, ледниковый голубой, гоночный красный. Чистота и контраст."),
+        ("storm","Storm Matte · Safety","#E5E7E8","#25292C","#FF5F00","#25292C","#F4F5F5","#FF5F00","#201D19","#25292C","Штормовой серый, матовый чёрный, сигнальный оранжевый. Техническая индустриальная эстетика."),
         ("drench","Drench Editorial","#F3E8D9","#14283B","#A79D90","#F3E8D9","#14283B","#14283B","#FFF8EE","#F3E8D9","Архитектурная сетка, тонкие линии, тёплая бумага и типографика. Вдохновлено присланным референсом Drench."),
         ("bento","Forest Bento Box","#173C32","#C5F700","#F3F4EF","#173C32","#FFFFFF","#C5F700","#173C32","#A7CD61","Асимметричная сетка, природные фотографии, крупные карточки дел и лаймовый акцент."),
         ("natural","Natural Editorial","#E1E9DC","#273E34","#007C83","#273E34","#FFFFFF","#273E34","#FFFFFF","#C5D8BE","Текущий природный стиль. Спокойный и мягкий."),
@@ -441,12 +452,40 @@ def install(m):
     ]
     @app.get("/appearance")
     def appearance():
-        b='<div class="hero"><small>LEGREENGO · COLOR LAB</small><h1>Семь вариантов оформления</h1><p>Выберите палитру и откройте настоящую главную страницу. Выбор сохраняется только в этом браузере; функции и данные остаются прежними.</p></div>'
-        b+='<div class="pet-theme-current">Текущий вариант: <b data-pet-theme-current>Forest Bento Box</b></div><div class="pet-theme-grid">'
+        b='<div class="hero"><small>LEGREENGO · COLOR LAB</small><h1>13 вариантов оформления</h1><p>Выберите палитру и откройте настоящую главную страницу. Выбор сохраняется только в этом браузере; функции и данные остаются прежними.</p></div>'
+        b+='<div class="pet-theme-current">Текущий вариант: <b data-pet-theme-current>Oat Forest · Tomato</b></div><div class="pet-theme-grid">'
         for key,name,c1,c2,c3,bg,fg,btn,btext,glow,desc in THEMES:
-            b+='<article class="pet-theme-card"><div class="pet-theme-sample" style="background:'+bg+';color:'+fg+';--sample-glow:'+glow+'"><small>LEGREENGO.</small><strong>Большое счастье в маленьких лапках.</strong><i style="background:'+btn+';color:'+btext+'">Открыть мой мир →</i></div><h2>'+m.s(name)+'</h2><p>'+m.s(desc)+'</p><div class="pet-theme-swatch" aria-label="Цветовая палитра">'+''.join('<span style="background:'+c+'" title="'+c+'"></span>' for c in (c1,c2,c3))+'</div><a class="pet-theme-open" data-pet-theme-choice="'+key+'" href="/?theme='+key+'">Посмотреть на сайте →</a></article>'
+            ratio=key in FLAGSHIP_KEYS
+            b+='<article class="pet-theme-card" data-study="'+key+'"><div class="pet-theme-sample" style="background:'+bg+';color:'+fg+';--sample-glow:'+glow+'"><small>LEGREENGO.</small><strong>Большое счастье в маленьких лапках.</strong><i style="background:'+btn+';color:'+btext+'">Открыть мой мир →</i></div><h2>'+m.s(name)+'</h2><p>'+m.s(desc)+'</p><div class="'+("flag-palette" if ratio else "pet-theme-swatch")+'" aria-label="'+("Цветовая пропорция 60/30/10" if ratio else "Цветовая палитра")+'">'+''.join('<span style="background:'+c+'" title="'+c+'"></span>' for c in (c1,c2,c3))+'</div><a class="pet-theme-open" data-pet-theme-choice="'+key+'" href="/?theme='+key+'">Посмотреть на сайте →</a></article>'
         b+='</div>'+m.note("Оформление является визуальным экспериментом. Административная панель, 3D-планировщик и встроенные архивные демо-разделы не меняются.")+m.link("Вернуть Natural Editorial","/?theme=natural")
         return m.layout("Оформление · Color Lab",b)
+    # Functional routes and current data only; the illustrative graphics are not product specifications.
+    flag_drawings={
+        "pet":'<path d="M22 33 91 5 139 31 70 60Z M22 33v35l48 27 69-28V31 M70 60v35 M32 47l28 15 M32 57l28 15 M32 67l20 12"/><path d="M91 20l22 12-29 12-22-12Z"/>',
+        "vet":'<circle cx="80" cy="50" r="36"/><circle cx="80" cy="50" r="23"/><path d="M80 3v94 M33 50h94 M74 32h12v12h12v12H86v12H74V56H62V44h12Z"/>',
+        "space":'<path d="M12 52 74 21 146 55 84 89Z M12 52V19L74 0l72 33v22 M74 0v21 M84 89V55l62-22 M12 19l72 36 M39 65V42l33-18 25 12v23L65 77 M39 42l26 13 32-19 M65 55v22"/><circle cx="116" cy="37" r="16"/><path d="M116 21v32 M100 37h32"/>',
+        "club":'<circle cx="42" cy="34" r="17"/><circle cx="105" cy="34" r="17"/><path d="M11 83c0-25 16-37 31-37s31 12 31 37 M74 83c0-25 16-37 31-37s31 12 31 37"/>',
+        "market":'<path d="M17 51 60 17 106 51v38H17Z M60 17l30-7 45 34v35l-29 10 M106 51l29-7 M44 89V68a16 16 0 0 1 32 0v21"/><circle cx="118" cy="22" r="17"/>'
+    }
+    def flagship_board(u):
+        petlabel="Карточки, история и документы"
+        if u and u["role"]=="buyer":
+            with m.db() as c:
+                count=c.execute("SELECT count(*) FROM pets WHERE uid=?",(u["id"],)).fetchone()[0]
+            petlabel="Питомцы в вашем профиле: "+str(count)
+        items=[
+          ("pet","PET","Pet ID",petlabel,"/my-home?tab=pets"),
+          ("vet","VET","Вет рядом","Врачи, клиники и запись на приём","/catalog?role=doctor"),
+          ("space","SPACE","Моё пространство 3D","Проектируйте жилище питомца","/my-home"),
+          ("club","CLUB","Клуб","Публикации и общение","/feed"),
+          ("market","SHOP","Маркет","Каталог товаров и партнёров","/?view=directory")
+        ]
+        b='<section class="flagship-board" aria-label="Главные сервисы"><div class="flagship-heading"><h2>Ваш мир питомцев</h2><small>Пять основных сервисов</small></div>'
+        for i,(key,ico,title,desc,url) in enumerate(items,1):
+            b+='<a class="flag-card flag-'+key+'" href="'+url+'"><span class="flag-icon">'+m.icon(ico)+'</span><span class="flag-index">0'+str(i)+'</span><h3>'+m.s(title)+'</h3><p>'+m.s(desc)+'</p><span class="flag-arrow" aria-hidden="true">↗</span><svg class="flag-diagram" viewBox="0 0 160 100" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">'+flag_drawings[key]+'</svg></a>'
+        b+='<article class="flag-feature"><div class="flag-feature-copy"><small>Моё пространство / 01</small><h3>Дом начинается с деталей.</h3><p>Подберите домики, колёса и модули для вашего проекта. Проверьте размеры в 3D-планировщике.</p><a href="/my-home">Открыть планировщик ↗</a></div><div class="flag-feature-art"><img src="/editorial-photo" loading="lazy" alt="Деревянное изделие LEGREENGO"></div></article>'
+        b+='<details class="flag-hairline"><summary>Как устроен Pet ID · интерактивная схема</summary><div class="flag-hairline-body"><div class="flag-hairline-stage" data-pet-hairline aria-label="Иллюстрация картотеки Pet ID"><svg viewBox="0 0 160 100" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">'+flag_drawings["pet"]+'</svg></div><div class="flag-hairline-copy"><h3>Профили в одной картотеке</h3><p>Демонстрационная изометрическая иллюстрация Hairline. Наведите указатель, чтобы раскрыть карточки. Она не показывает реальные личные данные.</p><a href="/my-home?tab=pets">Перейти к питомцам ↗</a></div></div></details></section>'
+        return b
     def motion_page(legacy=False):
         return not legacy and not request.args.get("view") and request.path not in ("/my-home","/my-home/quick","/space") and not request.path.startswith("/my-home/")
     def add_motion(html):
@@ -458,6 +497,8 @@ def install(m):
             if end>=0:
                 html=html[:start]+"window.PET_NATIVE_HERO=function(){"+html[start:end]+"};"+html[end:]
         scripts='<script src="/motion/gsap.min.js"></script><script src="/motion/ScrollTrigger.min.js"></script><script src="/motion/lenis.min.js"></script><script src="/motion/pet-motion.js"></script><script>if(!window.PET_MOTION_READY){if(window.PET_NATIVE_HERO)window.PET_NATIVE_HERO();document.querySelectorAll("[data-pet-motion-toggle]").forEach(b=>b.hidden=true);}</script>'
+        if "data-pet-hairline" in html:
+            scripts+='<script src="/motion/pet-hairline.js" defer></script>'
         return html.replace("</body>",scripts+"</body>",1)
     styles="""<style>.pet-motion-toggle{display:block;width:100%;margin:12px 0 2px;background:#fff;color:#273e34;border:1px solid #d5e0d1;font-size:12px}.pet-motion-toggle[hidden]{display:none}.demotop{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;padding:7px 10px;border:1px solid #d5e0d1;background:#e8eee1;border-radius:10px;white-space:nowrap}.demo-role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.demo-role-card{background:white;border:1px solid #dce5d8;border-radius:16px;padding:14px;min-width:0}.demo-role-card.selected{border:2px solid #007c83;background:#edf5ee}.demo-role-head{display:flex;align-items:center;gap:9px}.demo-role-head h2{font-size:16px;margin:0 0 3px}.demo-login{font-size:12px;margin:12px 0;color:#526459;overflow-wrap:anywhere}.demo-role-card button{width:100%;margin:0}.demo-strip{background:#e8eee1;padding:8px 12px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:12px;margin-bottom:12px}.demo-strip a{font-weight:750;color:#007c83}.quickgrid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.demo-dashboard .sectionhead{margin:0 0 10px}.demo-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.demo-metrics a{background:#e8eee1;border:1px solid #dce5d8;border-radius:12px;padding:12px;min-width:0}.demo-metrics a:nth-child(2){background:#e8efeb}.demo-metrics a:nth-child(3){background:#f0e7d7}.demo-metrics a:nth-child(4){background:#dceceb}.demo-metrics strong{display:block;font-size:25px;margin-top:3px}.demo-task-head,.demo-task-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.demo-task-head{margin-bottom:10px}.demo-task-actions form{margin:0}.demo-task h2{margin-bottom:5px}.demo-task p{font-size:13px;color:#526459}.task-priority{border-radius:8px;padding:4px 8px;font-size:11px;background:#edf0e9}.task-priority.high{background:#f2dfd9;color:#7c4038}.task-priority.low{background:#e6ecef;color:#455f70}@media(max-width:760px){.demo-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.demo-metrics a{padding:9px}.demo-task-actions .btn,.demo-task-actions button{font-size:11px;padding:8px}}@media(max-width:760px){.demo-role-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.demo-role-card{padding:10px}.demo-role-head{align-items:flex-start;flex-direction:column;gap:5px}.demo-role-head h2{font-size:13px}.demo-login{font-size:10px}.demo-role-card button{font-size:11px;padding:9px 5px}.demotop{font-size:11px;padding:6px}.demo-strip{font-size:11px}.quickgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:330px){.demo-role-grid{grid-template-columns:1fr}}</style>"""
     def layout(title,body,office=False,legacy=False):
@@ -469,8 +510,10 @@ def install(m):
             if request.path=="/" and not request.args.get("view"):
                 body=demo_dashboard(u)+body
             body='<div class="demo-strip"><span>Демо · '+m.s(NAMES.get(u["role"],("",""))[1])+'</span><a href="/demo-roles">Сменить роль →</a></div>'+body
+        if request.path=="/" and not request.args.get("view") and (not u or u["role"]=="buyer"):
+            body=body.replace('<div class="bento">',flagship_board(u)+'<div class="bento">',1)
         html=original_layout(title,body,office,legacy)
-        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 0.8.6</small>",1)
+        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 0.9.0</small>",1)
         html=html.replace('<a class="idtop" href="/id"', '<a class="demotop" href="/demo-roles">'+("Сменить роль" if current else "Демо")+'</a><a class="idtop" href="/id"',1)
         if motion_page(legacy):
             html=add_motion(html)
@@ -581,6 +624,12 @@ def install(m):
                 assert b'drench:"Drench Editorial"' in other.get("/motion/pet-themes.js",base_url=m.ORIGIN).data
                 assert other.get("/?theme=drench",base_url=m.ORIGIN).status_code==200
                 assert 'href="/?theme=drench"' in lab.get_data(as_text=True)
+                for key in FLAGSHIP_KEYS:
+                    assert 'href="/?theme='+key+'"' in lab.get_data(as_text=True)
+                    assert other.get("/?theme="+key,base_url=m.ORIGIN).status_code==200
+                assert "flagship-board" in page and "data-pet-hairline" in page
+                for asset in ("hairline-kernel.js","hairline-riffle.js","pet-hairline.js"):
+                    assert other.get("/motion/"+asset,base_url=m.ORIGIN).status_code==200
                 assert "/motion/pet-themes.js" not in other.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "Первичная консультация" not in other.get("/catalog?role=doctor",base_url=m.ORIGIN).get_data(as_text=True)
                 assert other.post("/demo-roles",base_url=m.ORIGIN,data={"role":"doctor"}).status_code==403
@@ -589,7 +638,7 @@ def install(m):
                     assert c.execute("SELECT count(*) FROM users").fetchone()[0]==0
                 t=token("/login?role=doctor")
                 assert cl.post("/login",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":"doctor","login":"demo_doctor","password":DEMO_PASSWORD,"csrf":t}).status_code==302
-                print("PET DEMO SELFTEST PASS 0.8.6: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, seven reversible design studies including Drench Editorial and Forest Bento Box, local Lenis 1.3.15 assets",flush=True)
+                print("PET DEMO SELFTEST PASS 0.9.0: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, six flagship palettes and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()
