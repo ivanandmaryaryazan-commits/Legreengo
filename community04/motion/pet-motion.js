@@ -111,7 +111,7 @@
       }
       animateOnce(document.querySelectorAll(".editorial .tile,.flag-card,.flag-feature,.shortcutrow > a,.servicegrid > a"),mobile?6:10);
       animateOnce(document.querySelectorAll(".demo-role-card,.demo-metrics > a,.quickgrid > a"),6);
-      animateOnce(document.querySelectorAll(".home-club,.sl-post,.sl-pethero,.sl-focus,.sl-tool"),8);
+      animateOnce(document.querySelectorAll(".home-club,.sl-post,.sl-pethero,.sl-focus,.sl-tool,.sl-journalcover,.sl-article,.sl-signalgrid,.sl-orbitdetail"),8);
     });
     const nav = document.getElementById("site-nav");
     if (nav && mobile) {

@@ -1,4 +1,4 @@
-"""Pet Community 0.9.1: isolated, passwordless demo role switcher."""
+"""Pet Community 0.9.2: isolated, passwordless demo role switcher."""
 import os, re, time, sqlite3, secrets, tempfile, shutil, threading, json, hmac
 from contextlib import contextmanager
 from datetime import date, timedelta
@@ -237,7 +237,7 @@ def install(m):
             return enter(request.form.get("role",""))
         u=m.fetchuser()
         current=u["role"] if demo_path() and u else ""
-        b='<div class="hero"><small>DEMO · 0.9.1</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
+        b='<div class="hero"><small>DEMO · 0.9.2</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
         b+='<div class="demo-role-grid">'
         for role,(name,title) in NAMES.items():
             b+='<section class="demo-role-card'+(' selected' if role==current else '')+'"><div class="demo-role-head"><span class="service-icon" style="background:'+m.COLORS.get(m.ROLEICON[role],"#e1e9dc")+'">'+m.icon(m.ROLEICON[role])+'</span><div><h2>'+m.s(title)+'</h2><small>'+m.s(name)+'</small></div></div><div class="demo-login">Логин: <code>demo_'+role+'</code><br>Пароль: <code>'+DEMO_PASSWORD+'</code></div>'+m.form("/demo-roles",'<input type="hidden" name="role" value="'+role+'">',"Выбран" if role==current else "Войти без пароля")+'</section>'
@@ -458,7 +458,7 @@ def install(m):
             ratio=key in FLAGSHIP_KEYS
             b+='<article class="pet-theme-card" data-study="'+key+'"><div class="pet-theme-sample" style="background:'+bg+';color:'+fg+';--sample-glow:'+glow+'"><small>LEGREENGO.</small><strong>Большое счастье в маленьких лапках.</strong><i style="background:'+btn+';color:'+btext+'">Открыть мой мир →</i></div><h2>'+m.s(name)+'</h2><p>'+m.s(desc)+'</p><div class="'+("flag-palette" if ratio else "pet-theme-swatch")+'" aria-label="'+("Цветовая пропорция 60/30/10" if ratio else "Цветовая палитра")+'">'+''.join('<span style="background:'+c+'" title="'+c+'"></span>' for c in (c1,c2,c3))+'</div><a class="pet-theme-open" data-pet-theme-choice="'+key+'" href="/?theme='+key+'">Посмотреть на сайте →</a></article>'
         b+='</div>'+m.note("Оформление является визуальным экспериментом. Административная панель, 3D-планировщик и встроенные архивные демо-разделы не меняются.")+m.link("Вернуть Natural Editorial","/?theme=natural")
-        return m.layout("Оформление · Color Lab",m.link("Три новые структуры · Structure Lab","/structure")+b)
+        return m.layout("Оформление · Color Lab",m.link("Шесть структур · Structure Lab","/structure")+b)
     # Functional routes and current data only; the illustrative graphics are not product specifications.
     flag_drawings={
         "pet":'<path d="M22 33 91 5 139 31 70 60Z M22 33v35l48 27 69-28V31 M70 60v35 M32 47l28 15 M32 57l28 15 M32 67l20 12"/><path d="M91 20l22 12-29 12-22-12Z"/>',
@@ -515,7 +515,7 @@ def install(m):
         html=original_layout(title,body,office,legacy)
         if request.path.startswith("/structure"):
             html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-structure.css"></head>',1)
-        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 0.9.1</small>",1)
+        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 0.9.2</small>",1)
         html=html.replace('<a class="idtop" href="/id"', '<a class="demotop" href="/demo-roles">'+("Сменить роль" if current else "Демо")+'</a><a class="idtop" href="/id"',1)
         if motion_page(legacy):
             html=add_motion(html)
@@ -638,7 +638,7 @@ def install(m):
                 assert "Первичная консультация" not in other.get("/catalog?role=doctor",base_url=m.ORIGIN).get_data(as_text=True)
                 assert other.post("/demo-roles",base_url=m.ORIGIN,data={"role":"doctor"}).status_code==403
                 assert other.get("/demo/tasks",base_url=m.ORIGIN).status_code==403
-                for mode in ("club","life","studio"):
+                for mode in ("club","life","studio","journal","signal","orbit"):
                     assert other.get("/structure/"+mode,base_url=m.ORIGIN).status_code==200
                 assert other.get("/structure",base_url=m.ORIGIN).status_code==200
                 assert other.get("/motion/pet-structure.css",base_url=m.ORIGIN).mimetype=="text/css"
@@ -653,11 +653,23 @@ def install(m):
                 t=token("/structure/studio")
                 assert cl.post("/structure/task/1",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"mode":"studio","status":"open"}).status_code==404
                 assert "Расписание" in cl.get("/structure/studio",base_url=m.ORIGIN).get_data(as_text=True)
+                assert cl.get("/structure/journal?edition=expert",base_url=m.ORIGIN).status_code==200
+                assert "3D-планировщик" in cl.get("/structure/orbit?zone=habitat",base_url=m.ORIGIN).get_data(as_text=True)
+                assert cl.get("/structure/signal",base_url=m.ORIGIN).status_code==200
+                # The test client holds the sandbox cookie; query identifiers through HTML.
+                import re as _re
+                signal_page=cl.get("/structure/signal",base_url=m.ORIGIN).get_data(as_text=True)
+                peer=_re.search(r'name="peer" value="(\d+)"',signal_page)
+                assert peer
+                t=token("/structure/signal")
+                assert cl.post("/structure/signal/send",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"peer":peer.group(1),"body":"Проверка диалога 092"}).status_code==302
+                assert "Проверка диалога 092" in cl.get("/structure/signal?peer="+peer.group(1),base_url=m.ORIGIN).get_data(as_text=True)
+                assert other.post("/structure/signal/send",base_url=m.ORIGIN,data={"peer":"1","body":"blocked"}).status_code==403
                 with real_db() as c:
                     assert c.execute("SELECT count(*) FROM users").fetchone()[0]==0
                 t=token("/login?role=doctor")
                 assert cl.post("/login",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":"doctor","login":"demo_doctor","password":DEMO_PASSWORD,"csrf":t}).status_code==302
-                print("PET DEMO SELFTEST PASS 0.9.1: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, three live structure layouts, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                print("PET DEMO SELFTEST PASS 0.9.2: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, six live structure layouts and demo messages, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()

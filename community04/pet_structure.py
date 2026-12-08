@@ -1,9 +1,9 @@
-"""Structure Lab: three live, reversible home layouts. No change to HOME_UI."""
+"""Structure Lab: six live, reversible home layouts. No change to HOME_UI."""
 import json, time
 from datetime import date
 from flask import request, redirect, abort
 
-MODES={"club":"Living Club","life":"Pet Universe","studio":"Community Studio"}
+MODES={"club":"Living Club","life":"Pet Universe","studio":"Community Studio","journal":"Field Notes","signal":"Signal","orbit":"Orbit"}
 ROLE_NAMES={"buyer":"Владелец питомца","doctor":"Ветеринар / ратолог","clinic":"Ветеринарная клиника","breeder":"Питомник / заводчик","ambassador":"Амбассадор","store":"Магазин / производитель","organizer":"Организатор выставок"}
 DRAWING='<svg class="sl-drawing" viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-label="Условная схема жилища"><path d="M28 105 145 45 274 107 157 166Z M28 105V41L145 1l129 62v44 M145 1v44 M157 166v-62l117-41 M28 41l129 63 M28 105v8l129 61 117-60v-7"/><path d="M57 99V65l43-22 41 20v33l-43 22Z M57 65l41 20 43-22 M98 85v33 M57 65l21-29 63 27-43 22Z M73 105V92q5-10 12 5v14"/><ellipse cx="207" cy="91" rx="25" ry="33" transform="rotate(-22 207 91)"/><ellipse cx="207" cy="91" rx="18" ry="25" transform="rotate(-22 207 91)"/><path d="M207 58v-11m0 77v14m-20 1h40M162 136l30-15 35 17-30 15z" /><circle cx="145" cy="45" r="3" fill="var(--sl-accent)"/></svg>'
 
@@ -32,7 +32,10 @@ def install(m,demo_path,task_counts,enter):
         rows={
             "club":[("CLUB","Лента","/structure/club"),("GRID","Найти","/?view=directory"),("CREATOR","Создать",p),("CHAT","Чаты","/?view=chat"),("USER","Профиль","/id")],
             "life":[("PET","Мой мир","/structure/life"),("VET","Вет","/catalog?role=doctor"),("SPACE","Жилище","/my-home"),("CLUB","Клуб","/structure/club"),("USER","Профиль","/id")],
-            "studio":[("GRID","Мой день","/structure/studio"),("EVENT","Дела",t),("CREATOR","Создать",p),("CHAT","Чаты","/?view=chat"),("CLUB","Клуб","/structure/club")]
+            "studio":[("GRID","Мой день","/structure/studio"),("EVENT","Дела",t),("CREATOR","Создать",p),("CHAT","Чаты","/?view=chat"),("CLUB","Клуб","/structure/club")],
+            "journal":[("EDU","Журнал","/structure/journal"),("CLUB","Клуб","/structure/club"),("CREATOR","Создать",p),("EVENT","События","/?view=events"),("USER","Профиль","/id")],
+            "signal":[("CHAT","Диалоги","/structure/signal"),("EVENT","Записи","/bookings"),("GRID","Сервисы","/structure/orbit"),("CLUB","Клуб","/structure/club"),("USER","ID","/id")],
+            "orbit":[("GRID","Карта","/structure/orbit"),("PET","Питомцы","/my-home?tab=pets"),("VET","Вет","/catalog?role=doctor"),("CLUB","Клуб","/structure/club"),("USER","ID","/id")]
         }
         return '<nav class="sl-dock" aria-label="Главные разделы">'+''.join(a(url,title,"sl-dock-item"+(" active" if i==0 else ""),ico) for i,(ico,title,url) in enumerate(rows[mode]))+'</nav>'
     @app.post("/structure/enter")
@@ -138,15 +141,107 @@ def install(m,demo_path,task_counts,enter):
         if not u:b+=demo_entry("studio","doctor")
         b+=section("Инструменты")+'<div class="sl-worktools">'+''.join(a(url,title,"sl-tool",ico) for ico,title,url in (tools(u) if u else m.QUICK["doctor"]))+'</div><div class="sl-workbottom"><div class="sl-panel"><small>Входящие</small><h2>Заявки и записи</h2><p>'+ (str(counts["bookings"])+" открытых записей" if counts else "Откройте рабочий кабинет")+'</p>'+a("/bookings","Перейти к записям →")+'</div><div class="sl-panel"><small>Сообщество</small><h2>Диалоги</h2>'+a("/?view=chat","Открыть чаты ↗","sl-ghost")+a("/structure/club","Читать ленту →")+'</div></div>'
         return b
+
+    # FIELD NOTES: a magazine cover and editorial index, not another social feed.
+    def journal(u):
+        group=request.args.get("edition","all")
+        groups={"all":"Все материалы","expert":"Эксперты","home":"Жизнь питомца","event":"События"}
+        if group not in groups:group="all"
+        b='<div class="sl-journalmast"><span>LEGREENGO / FIELD NOTES</span><span>Выпуск '+date.today().strftime("%m / %Y")+'</span></div><div class="sl-journalcover"><div class="sl-covercopy"><small>ЖУРНАЛ МАЛЕНЬКИХ ОТКРЫТИЙ</small><h1>Жить.<br><i>Заботиться.</i><br>Узнавать.</h1><p>Истории людей и маленьких питомцев. Опыт, идеи и новые взгляды на привычное.</p>'+a("/structure/club","Присоединиться к обсуждениям ↗","sl-ghost")+'</div><figure><img src="/editorial-photo" alt="Деревянное изделие LEGREENGO"><figcaption>01 / Пространство для жизни</figcaption></figure></div><nav class="sl-journalindex" aria-label="Рубрики">'+''.join('<a href="/structure/journal?edition='+k+'"'+(' aria-current="true"' if k==group else '')+'>'+v+'</a>' for k,v in groups.items())+'</nav>'
+        b+='<div class="sl-journalheading"><h2>Читать сегодня.</h2>'+a("/structure/club","Вся лента ↗")+'</div><div class="sl-articles">'
+        rows=[]
+        if demo_path() and u:
+            with m.db() as c:
+                rows=c.execute("SELECT posts.id,posts.body,posts.created,users.role,profiles.name FROM posts JOIN users ON users.id=posts.uid LEFT JOIN profiles ON profiles.uid=users.id ORDER BY posts.id DESC LIMIT 100").fetchall()
+            roles={"expert":("doctor","clinic"),"home":("buyer","breeder","store","ambassador"),"event":("organizer",)}
+            if group!="all":rows=[r for r in rows if r["role"] in roles[group]]
+        for i,r in enumerate(rows[:9],1):
+            body=r["body"];title=body.split(". ",1)[0].strip()[:110]
+            if len(body.split(". ",1)[0])>110:title+="…"
+            b+='<article class="sl-article"><div class="sl-articlelabel"><span>'+str(i).zfill(2)+'</span><span>'+esc(ROLE_NAMES.get(r["role"],"Участник"))+'</span></div><h3>'+esc(title)+'</h3><small>'+esc(r["name"] or "Участник")+' · '+time.strftime("%d.%m.%Y",time.localtime(r["created"]))+'</small><details><summary>Читать материал ↗</summary><p>'+esc(body)+'</p>'+a("/structure/club","Обсудить в клубе →")+'</details></article>'
+        if not rows:
+            b+='<div class="sl-article sl-articleempty"><h3>Откройте редакционную подборку</h3><p>'+("В этой рубрике пока нет материалов." if demo_path() and u else "В демо доступны публикации владельцев, специалистов и организаторов.")+'</p>'
+            if not u:b+=demo_entry("journal")
+            else:b+=a("/feed","Перейти к публикациям")
+            b+='</div>'
+        b+='</div><div class="sl-journalfoot"><div><small>ПРАКТИКА / 02</small><h2>Знания, которые остаются.</h2>'+a("/?view=academy","Открыть академию ↗","sl-ghost")+'</div><div><small>СОБЫТИЯ / 03</small><h2>Увидимся вживую.</h2>'+a("/?view=events","Афиша ↗","sl-ghost")+'</div></div>'
+        return b
+
+    # SIGNAL: isolated real demo messages. A separate conversation store, not legacy chat.
+    def signal_table(c):
+        c.execute("CREATE TABLE IF NOT EXISTS sl_messages(id INTEGER PRIMARY KEY,sender INTEGER NOT NULL,recipient INTEGER NOT NULL,body TEXT NOT NULL,created INTEGER NOT NULL)")
+        c.execute("CREATE INDEX IF NOT EXISTS sl_messages_pair ON sl_messages(sender,recipient,id)")
+    def signal_people(c,uid):
+        return c.execute("SELECT users.id,users.role,profiles.name FROM users JOIN profiles ON profiles.uid=users.id WHERE users.id<>? AND users.login='demo_'||users.role ORDER BY users.id",(uid,)).fetchall()
+    @app.post("/structure/signal/send")
+    def signal_send():
+        u=demo_only();peer=request.form.get("peer","",type=int);body=request.form.get("body","").strip()[:800]
+        if not isinstance(peer,int) or peer==u["id"] or not body:abort(400)
+        with m.db() as c:
+            signal_table(c)
+            if not any(x["id"]==peer for x in signal_people(c,u["id"])):abort(404)
+            if c.execute("SELECT count(*) FROM sl_messages WHERE sender=?",(u["id"],)).fetchone()[0]>=300:abort(409)
+            c.execute("INSERT INTO sl_messages(sender,recipient,body,created) VALUES(?,?,?,?)",(u["id"],peer,body,int(time.time())))
+        return redirect("/structure/signal?peer="+str(peer)+"#conversation")
+    def signal(u):
+        b='<div class="sl-signalhead"><div><small>COMMUNITY / SIGNAL</small><h1>На связи<span>.</span></h1><p>Личные диалоги между демонстрационными ролями.</p></div>'+a("/bookings","Заявки и записи ↗","sl-ghost")+'</div>'
+        if not u or not demo_path():
+            b+='<div class="sl-signalempty"><h2>Ваши собеседники</h2><p>Проверьте личную переписку между семью ролями в отдельной тестовой базе. Сообщения не отправляются реальным людям.</p>'
+            b+=demo_entry("signal") if not u else a("/demo-roles","Выбрать демо-профиль","sl-primary")
+            return b+'</div>'
+        uid=u["id"];selected=request.args.get("peer",type=int);q=request.args.get("q","").strip()[:80].casefold()
+        with m.db() as c:
+            signal_table(c)
+            people=signal_people(c,uid)
+            peer=next((x for x in people if x["id"]==selected),people[0] if people else None)
+            msgs=[]
+            if peer:
+                msgs=c.execute("SELECT * FROM (SELECT * FROM sl_messages WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?) ORDER BY id DESC LIMIT 100) ORDER BY id",(uid,peer["id"],peer["id"],uid)).fetchall()
+            b+='<div class="sl-signalgrid"><aside class="sl-inbox"><div class="sl-inboxlabel"><b>Диалоги</b><small>'+str(len(people))+' собеседников</small></div><form class="sl-search" method="get" action="/structure/signal"><input name="q" maxlength="80" placeholder="Найти собеседника" aria-label="Найти собеседника" value="'+esc(q)+'"><button type="submit">Найти</button></form>'
+            for person in people:
+                name=person["name"] or ROLE_NAMES[person["role"]]
+                if q and q not in (name+" "+ROLE_NAMES[person["role"]]).casefold():continue
+                last=c.execute("SELECT body FROM sl_messages WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?) ORDER BY id DESC LIMIT 1",(uid,person["id"],person["id"],uid)).fetchone()
+                b+='<a class="sl-thread'+(' current' if peer and peer["id"]==person["id"] else '')+'" href="/structure/signal?peer='+str(person["id"])+'#conversation"><span class="sl-threadavatar">'+m.icon(m.ROLEICON[person["role"]])+'</span><span><b>'+esc(name)+'</b><small>'+esc(last[0][:70] if last else ROLE_NAMES[person["role"]])+'</small></span><i>↗</i></a>'
+            b+='</aside><section class="sl-conversation" id="conversation">'
+            if peer:
+                b+='<div class="sl-convhead"><span class="sl-threadavatar">'+m.icon(m.ROLEICON[peer["role"]])+'</span><div><b>'+esc(peer["name"] or ROLE_NAMES[peer["role"]])+'</b><small>'+esc(ROLE_NAMES[peer["role"]])+' · Демо</small></div></div><div class="sl-messages"><small class="sl-chatnotice">Изолированная переписка · не связана с архивными чатами</small>'
+                if not msgs:b+='<div class="sl-chatstart"><h3>Начните разговор</h3><p>Отправьте тестовое сообщение. Затем смените роль, чтобы прочитать его с другой стороны.</p></div>'
+                for msg in msgs:
+                    b+='<div class="sl-bubble'+(' mine' if msg["sender"]==uid else '')+'"><p>'+esc(msg["body"])+'</p><small>'+time.strftime("%H:%M",time.localtime(msg["created"]))+'</small></div>'
+                b+='</div><div class="sl-send">'+m.form("/structure/signal/send",'<input type="hidden" name="peer" value="'+str(peer["id"])+'">'+m.area("Сообщение","body"),"Отправить →")+'</div>'
+            else:b+='<p>Нет доступных собеседников.</p>'
+        return b+'</section></div><div class="sl-signalfoot">'+a("/demo-roles","Сменить роль ↗","sl-ghost")+a("/?view=chat","Архивные чаты →")+'</div>'
+
+    # ORBIT: a navigable ecosystem diagram. All nodes lead to existing services.
+    ZONES={
+      "health":("VET","Здоровье","Врачи и клиники",[("VET","Найти специалиста","/catalog?role=doctor"),("CLINIC","Клиники","/catalog?role=clinic"),("EVENT","Мои записи","/bookings")]),
+      "habitat":("SPACE","Пространство","Жилище и проекты",[("SPACE","3D-планировщик","/my-home"),("PET","Карточки питомцев","/my-home?tab=pets"),("SHOP","Список покупок","/my-home?tab=shopping")]),
+      "community":("CLUB","Сообщество","Лента и разговоры",[("CLUB","Клуб","/structure/club"),("CHAT","Диалоги","/structure/signal"),("EDU","Журнал","/structure/journal")]),
+      "market":("SHOP","Маркет","Товары и партнёры",[("SHOP","Каталог","/?view=directory"),("BIZ","Бизнес","/?view=business"),("CREATOR","Амбассадоры","/?view=creator")]),
+      "learn":("EDU","Развитие","Учёба и идеи",[("EDU","Академия","/?view=academy"),("LAB","Лаборатория","/?view=lab"),("EVENT","События","/?view=events")]),
+      "work":("GRID","Мой день","Личные инструменты",[("GRID","Рабочее пространство","/structure/studio"),("USER","Мой ID","/id"),("PET","Мой питомец","/structure/life")])
+    }
+    def orbit(u):
+        zone=request.args.get("zone","habitat")
+        if zone not in ZONES:zone="habitat"
+        ico,title,desc,rows=ZONES[zone]
+        if zone=="work" and u:rows=tools(u)
+        b='<div class="sl-orbithead"><small>LEGREENGO / ЭКОСИСТЕМА</small><h1>Всё связано.</h1><p>Выберите направление на карте сервисов. Это схема возможностей, не географическая карта.</p></div><div class="sl-orbitlayout"><div class="sl-orbitmap"><svg class="sl-orbitlines" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".8"><circle cx="200" cy="200" r="127"/><circle cx="200" cy="200" r="83" stroke-dasharray="3 5"/><path d="M200 200V42 M200 200 348 115 M200 200 348 285 M200 200V358 M200 200 52 285 M200 200 52 115"/></g></svg><a class="sl-orbitcenter" href="/structure/life">'+m.icon("PET")+'<b>Pet ID</b><small>Мой мир</small></a>'
+        for i,(k,(ic,t,d,links)) in enumerate(ZONES.items()):
+            b+='<a class="sl-node sl-node-'+str(i)+(' selected' if k==zone else '')+'" href="/structure/orbit?zone='+k+'"'+(' aria-current="true"' if k==zone else '')+'>'+m.icon(ic)+'<b>'+t+'</b><small>'+d+'</small></a>'
+        b+='</div><div class="sl-orbitdetail"><div class="sl-orbitnumber">0'+str(list(ZONES).index(zone)+1)+' / 06</div>'+m.icon(ico)+'<h2>'+title+'</h2><p>'+desc+'</p>'+nav(rows)+'</div></div><div class="sl-orbitbottom"><span>Нужный сервис — в один переход.</span>'+a("/structure","Другие структуры ↗")+'</div>'
+        return b
+
     @app.get("/structure")
     def structure_index():
-        b='<div class="sl-root sl-club"><small>Structure Lab / 0.9.1</small><h1>Три способа жить в Community.</h1><p>Структуры независимы от цветовых тем. Данные и аккаунты общие.</p><div class="sl-choice">'
-        for key,title,desc in [("club","Living Club","Лента, публикации, общение"),("life","Pet Universe","Питомцы, события, жилище"),("studio","Community Studio","Дела, расписание, рабочие инструменты")]:
+        b='<div class="sl-root sl-club"><small>Structure Lab / 0.9.2</small><h1>Шесть способов жить в Community.</h1><p>Структуры независимы от цветовых тем. Данные и аккаунты общие.</p><div class="sl-choice">'
+        for key,title,desc in [("club","Living Club","Лента, публикации, общение"),("life","Pet Universe","Питомцы, события, жилище"),("studio","Community Studio","Дела, расписание, рабочие инструменты"),("journal","Field Notes","Журнал, рубрики, редакционные материалы"),("signal","Signal","Личные диалоги, поиск собеседников"),("orbit","Orbit","Карта экосистемы и направлений")]:
             b+='<a class="sl-choicecard sl-'+key+'" href="/structure/'+key+'"><small>'+key+'</small><h2>'+title+'</h2><p>'+desc+'</p><span>Открыть ↗</span></a>'
         return m.layout("Структура",b+'</div>'+a("/appearance","Цветовые темы →")+'</div>')
     @app.get("/structure/<mode>")
     def structure(mode):
         if mode not in MODES:abort(404)
         u=m.fetchuser()
-        b='<div class="sl-root sl-'+mode+'" data-structure="'+mode+'">'+tabs(mode)+{"club":club,"life":life,"studio":studio}[mode](u)+dock(mode)+'</div>'
+        b='<div class="sl-root sl-'+mode+'" data-structure="'+mode+'">'+tabs(mode)+{"club":club,"life":life,"studio":studio,"journal":journal,"signal":signal,"orbit":orbit}[mode](u)+dock(mode)+'</div>'
         return m.layout(MODES[mode],b)
