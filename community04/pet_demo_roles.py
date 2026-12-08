@@ -30,6 +30,9 @@ def install(m):
         return
     m._pet_demo_installed = True
     app = m.app
+    # The base module runs its Flask test client during import. Gunicorn has not
+    # started serving requests yet, so reopen configuration only during startup.
+    app._got_first_request = False
     real_db = m.db
     root = Path(tempfile.mkdtemp(prefix="pet-demo-"))
     lock = threading.RLock()
@@ -155,6 +158,11 @@ def install(m):
         if not is_staff_path() and session.get("demo_key") and not demo_path() and request.path not in ("/health","/editorial-photo"):
             session.clear()
             return redirect("/demo-roles")
+    # Run expiry handling before the existing CSRF guard to prevent an expired
+    # sandbox uid from ever resolving against the ordinary account database.
+    handlers = app.before_request_funcs[None]
+    handlers.remove(expired_demo)
+    handlers.insert(0, expired_demo)
     def enter(role):
         if role not in NAMES:
             abort(400)
@@ -204,7 +212,7 @@ def install(m):
             if login in reserved:
                 role=login[5:]
                 m.throttle("demo-password:"+str(request.remote_addr or "local"),20)
-                if request.form.get("role")!=role or not hmac.compare_digest(request.form.get("password",""),DEMO_PASSWORD):
+                if request.form.get("role")!=role or not hmac.compare_digest(request.form.get("password","").encode("utf-8"),DEMO_PASSWORD.encode("utf-8")):
                     return m.layout("Демо-вход",m.note("Неверная роль или пароль демонстрационного профиля.")+m.link("Все демо-профили","/demo-roles")),401
                 return enter(role)
             if demo_path():
