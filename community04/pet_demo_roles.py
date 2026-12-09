@@ -283,9 +283,30 @@ def install(m):
         return key
     @app.before_request
     def expired_demo():
-        if not is_staff_path() and session.get("demo_key") and not demo_path() and request.path not in ("/health","/editorial-photo"):
+        if not is_staff_path() and session.get("demo_key") and not demo_path():
+            # Asset requests must not consume a stale session or redirect images to HTML.
+            if request.path in ("/health","/editorial-photo") or request.path.startswith(("/motion/","/community-art/","/static/")):
+                return None
+            if request.path=="/demo-roles" and request.method=="POST":
+                # Preserve the signed session's CSRF token for the existing guard;
+                # remove the expired identity before ANY lookup in the real database.
+                session.pop("uid",None)
+                session.pop("demo_key",None)
+                return None
             session.clear()
-            return redirect("/demo-roles")
+            if request.path=="/demo-roles" and request.method=="GET":
+                return None
+            return redirect("/demo-roles",code=303)
+    @app.after_request
+    def demo_uncached(response):
+        if request.path in ("/health","/editorial-photo") or request.path.startswith(("/motion/","/community-art/","/static/")):
+            return response
+        if response.mimetype=="text/html" or response.status_code in (301,302,303,307,308):
+            response.headers["Cache-Control"]="private, no-store, max-age=0, must-revalidate"
+            response.headers["Pragma"]="no-cache"
+            response.headers["Expires"]="0"
+            response.vary.add("Cookie")
+        return response
     # Run expiry handling before the existing CSRF guard to prevent an expired
     # sandbox uid from ever resolving against the ordinary account database.
     handlers = app.before_request_funcs[None]
@@ -308,7 +329,10 @@ def install(m):
             if uid is None:
                 abort(403)
             session["uid"] = uid[0]
-        return redirect("/")
+        response=redirect("/")
+        # A role switch always lands on the role-aware dashboard, not an archived or common feed.
+        response.set_cookie("pet_community_layout_v2","world",max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
+        return response
     # All public passwordless actions use existing server-side CSRF validation.
     @app.route("/demo-roles",methods=["GET","POST"])
     def demo_roles():
@@ -316,10 +340,12 @@ def install(m):
             return enter(request.form.get("role",""))
         u=m.fetchuser()
         current=u["role"] if demo_path() and u else ""
-        b='<div class="hero"><small>DEMO · 1.1.0</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
+        b='<div class="hero"><small>DEMO · 2.2</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
+        if current:
+            b+='<div class="demo-strip"><strong>Сейчас активен: '+m.s(NAMES[current][1])+'</strong><a href="/">Открыть кабинет →</a></div>'
         b+='<div class="demo-role-grid">'
         for role,(name,title) in NAMES.items():
-            b+='<section class="demo-role-card'+(' selected' if role==current else '')+'"><div class="demo-role-head"><span class="service-icon" style="background:'+m.COLORS.get(m.ROLEICON[role],"#e1e9dc")+'">'+m.icon(m.ROLEICON[role])+'</span><div><h2>'+m.s(title)+'</h2><small>'+m.s(name)+'</small></div></div><div class="demo-login">Логин: <code>demo_'+role+'</code><br>Пароль: <code>'+DEMO_PASSWORD+'</code></div>'+m.form("/demo-roles",'<input type="hidden" name="role" value="'+role+'">',"Выбран" if role==current else "Войти без пароля")+'</section>'
+            b+='<section class="demo-role-card'+(' selected' if role==current else '')+'"><div class="demo-role-head"><span class="service-icon" style="background:'+m.COLORS.get(m.ROLEICON[role],"#e1e9dc")+'">'+m.icon(m.ROLEICON[role])+'</span><div><h2>'+m.s(title)+'</h2><small>'+m.s(name)+'</small></div></div><div class="demo-login">Логин: <code>demo_'+role+'</code><br>Пароль: <code>'+DEMO_PASSWORD+'</code></div>'+m.form("/demo-roles",'<input type="hidden" name="role" value="'+role+'">',"Открыть текущий кабинет" if role==current else "Переключиться" if current else "Войти без пароля")+'</section>'
         b+='</div>'+m.note("Ваши изменения сохраняются при переключении ролей в этом браузере. При выходе или перезапуске бесплатного сервера тестовые данные могут быть сброшены.")
         if demo_path():
             b+=m.form("/demo-reset",m.check("Подтверждаю сброс только моей демонстрационной базы","confirm"),"Сбросить демо-данные")+m.form("/logout","","Выйти из демо")
@@ -772,6 +798,27 @@ def install(m):
                     assert "/motion/pet-living-global.css" in h
                     for _,_,url in m.QUICK[role]:
                         assert cl.get(url,base_url=m.ORIGIN).status_code in (200,302),(role,url)
+                # Browser form opened before a worker restart: valid signed CSRF,
+                # expired sandbox id, explicit selected role must survive the POST.
+                expired_client=app.test_client()
+                before=expired_client.get("/demo-roles",base_url=m.ORIGIN)
+                expired_csrf=re.search(r'name="csrf" value="([^"]+)"',before.get_data(as_text=True)).group(1)
+                with expired_client.session_transaction(base_url=m.ORIGIN) as old_session:
+                    old_session["demo_key"]="0"*32
+                    old_session["uid"]=1
+                bad=expired_client.post("/demo-roles",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":"doctor","csrf":"invalid"})
+                assert bad.status_code==403,bad.status_code
+                before=expired_client.get("/demo-roles",base_url=m.ORIGIN)
+                expired_csrf=re.search(r'name="csrf" value="([^"]+)"',before.get_data(as_text=True)).group(1)
+                with expired_client.session_transaction(base_url=m.ORIGIN) as old_session:
+                    old_session["demo_key"]="0"*32
+                    old_session["uid"]=1
+                switched=expired_client.post("/demo-roles",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":"doctor","csrf":expired_csrf})
+                assert switched.status_code==302,switched.status_code
+                assert "no-store" in switched.headers.get("Cache-Control","")
+                expired_home=expired_client.get("/",base_url=m.ORIGIN)
+                assert m.ROLEBRAND["doctor"] in expired_home.get_data(as_text=True)
+                assert "no-store" in expired_home.headers.get("Cache-Control","")
                 for role in NAMES:
                     switch(role)
                     page=cl.get("/demo/tasks",base_url=m.ORIGIN)
