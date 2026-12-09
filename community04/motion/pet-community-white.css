@@ -239,3 +239,15 @@ html[data-community-brand="white"] .ed-roles .ed-role-active form button{backgro
 .ed-work{padding:15px!important}
 }
 @media(max-width:360px){.ed-expert,.ed-new{grid-template-columns:minmax(0,1fr)}.ed-expert-img{height:145px;width:100%;margin:0;border-radius:12px;object-fit:contain}.ed-new>img{height:120px}.ed-personal-tools{gap:4px}.ed-tool{font-size:10px}.ed-grid .ed-tile{padding:13px}}
+
+/* 3.1: compact temporary comparison control, decorative reference avatars. */
+.ed-community-social{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;flex:0 1 auto}
+.ed-community-social img{display:block;width:87px;height:34px;flex:0 0 87px;object-fit:contain;mix-blend-mode:multiply}
+.ed-community-social .ed-community-count{font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+.cw-compare{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin:0 0 12px;color:#66717c;min-width:0}
+.cw-compare-label{font-size:11px;white-space:nowrap}
+.cw-compare nav{display:inline-flex!important;flex-wrap:nowrap;align-items:center;gap:3px;background:#f3f6f7;border:1px solid #eef1f2;padding:3px;border-radius:100px;max-width:100%;min-width:0}
+.cw-compare nav>a{display:block!important;position:static!important;flex:0 0 auto!important;width:auto!important;min-width:max-content!important;padding:7px 13px;border-radius:100px;white-space:nowrap;font-size:12px;line-height:1.3;font-weight:600;color:#657078}
+.cw-compare nav>a[aria-current="page"]{background:#fff;color:#00858c;box-shadow:0 1px 5px #1c444513}
+@media(max-width:700px){.cw-compare{justify-content:space-between;margin-bottom:10px;gap:5px}.cw-compare-label{font-size:10px}.cw-compare nav>a{font-size:11px;padding:8px 11px}.ed-hero-actions{column-gap:11px;row-gap:7px}.ed-community-social img{width:77px;height:30px;flex-basis:77px}.ed-community-social .ed-community-count{font-size:11px}}
+@media(max-width:340px){.cw-compare{align-items:flex-start;flex-direction:column}.cw-compare nav{width:auto}.ed-community-social{gap:6px}}
