@@ -551,12 +551,15 @@ def install(m):
             b+='<a href="/living/'+key+'">'+label+'</a>'
         b+='<a href="/structure/club">Клуб</a><a href="/structure/signal">Диалоги</a></div><a class="ls-system-link" href="/living/system">Living 1.1</a></div>'
         return b
-    def living_legacy_style(html):
+    def living_legacy_style(html,white=False):
         # srcdoc is already isolated by the original iframe sandbox. Add only a
         # constant stylesheet, preserving every attribute, script and sandbox flag.
         import html as html_lib
         css="/* Styling of the isolated original demo document; no script or storage changes. */\n:root{--ink:#203C32;--paper:#F3EEE3;--line:#C9CBBE;--sage:#E1E5D7;--accent:#B83C2A;--muted:#53685C;--bg:#F3EEE3;--surface:#FCF8F0;color-scheme:light}\nbody{background:#F3EEE3!important;color:#203C32;font-family:system-ui,-apple-system,\"Segoe UI\",sans-serif}\nh1,h2,h3{letter-spacing:-.025em;font-weight:600}h1{line-height:1.1}\n.card,.panel,.service,.tile,.box-card,.post,.profile-card,.dialog-card{background:#FCF8F0!important;border-color:#C9CBBE!important;border-radius:6px!important;box-shadow:none!important;color:#203C32}\ninput:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select{background:#FCF8F0;border-color:#C9CBBE;border-radius:4px;color:#203C32}\nbutton.primary,.btn.primary,.btn:not(.out):not(.secondary),button[type=submit]{background:#203C32;color:#FFF8EE;border-color:#203C32;border-radius:4px}\n.tag,.chip{background:#E1E5D7;color:#203C32;border-radius:3px}\n:focus-visible{outline:2px solid #B83C2A;outline-offset:3px}\n"
-        if living_palette_key() in LIVING_PALETTES:
+        if white:
+            for old,new in (("#F3EEE3","#FFFFFF"),("#203C32","#20262D"),("#C9CBBE","#E8EDEF"),("#E1E5D7","#E5F7F7"),("#B83C2A","#00858C"),("#53685C","#657078"),("#FCF8F0","#FFFFFF"),("#FFF8EE","#FFFFFF")):
+                css=css.replace(old,new)
+        elif living_palette_key() in LIVING_PALETTES:
             _,paper,soft,decor,accent,ink,readable,muted,line=LIVING_PALETTES[living_palette_key()]
             for old,new in (("#F3EEE3",paper),("#203C32",ink),("#C9CBBE",line),("#E1E5D7",soft),("#B83C2A",readable),("#53685C",muted),("#FCF8F0","#FFFFFF"),("#FFF8EE","#FFFFFF")):
                 css=css.replace(old,new)
@@ -575,7 +578,7 @@ def install(m):
         archive=living_archive()
         planner=living_planner()
         living_body='data-living="' in body
-        new_white='class="cw-root"' in body or (not planner and request.cookies.get("pet_community_layout","") in ("feed","world","journal") and not request.path.startswith(("/living","/air","/appearance")) and not (request.path=="/" and ("classic" in request.args or "theme" in request.args)) and (not archive or request.path in ("/structure/club","/structure/journal","/structure/signal")))
+        new_white='class="cw-root"' in body or (not planner and request.cookies.get("pet_community_layout_v2","")!="legacy" and not request.path.startswith(("/living","/air","/appearance")) and not (request.path=="/" and ("classic" in request.args or "theme" in request.args)) and (not archive or request.path in ("/structure/club","/structure/journal","/structure/signal")))
         public_kind="planner" if planner else "legacy" if legacy or request.args.get("view") else "native"
         if not archive and not planner and not living_body:
             body=living_context(u)+body
@@ -600,7 +603,7 @@ def install(m):
             html=html.replace("<html","<html"+attrs,1)
             html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-living-global.css"></head>',1)
             if public_kind=="legacy":
-                html=living_legacy_style(html)
+                html=living_legacy_style(html,white=new_white)
             if not planner:
                 html=html.replace("</head>",living_palette_assets()+"</head>",1)
         html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 1.1.0</small>",1)
@@ -637,11 +640,11 @@ def install(m):
         if not request.args.get("view") and not living_archive():
             u=m.fetchuser()
             shell="care" if u and u["role"]=="buyer" else "pro" if u else "discover"
-            selected=request.cookies.get("pet_community_layout","")
+            selected=request.cookies.get("pet_community_layout_v2","")
             if selected in ("feed","world","journal"):
                 return white_render(selected)
-            if selected!="legacy" and shell in ("discover","care"):
-                return white_render("world" if shell=="care" else "feed")
+            if selected!="legacy":
+                return white_render("world")
             return app.view_functions["living_page"](shell)
         html=original_home()
         if isinstance(html,str) and not request.args.get("view") and not m.fetchuser():
@@ -680,6 +683,9 @@ def install(m):
                     h=r.get_data(as_text=True)
                     assert r.status_code==200 and "Сменить роль" in h and m.ROLEBRAND[role] in h
                     assert ('data-living="care"' if role=="buyer" else 'data-living="pro"') in h
+                    assert 'data-cw-mode="world"' in h and 'class="cw-world-actions"' in h and 'class="cw-menu"' in h,role
+                    assert "Лента клуба" in h and "3D-пространство" in h,role
+                    if role!="buyer":assert "Ваши инструменты" in h and "cw-role-card" in h,role
                     assert "/motion/pet-living-global.css" in h
                     for _,_,url in m.QUICK[role]:
                         assert cl.get(url,base_url=m.ORIGIN).status_code in (200,302),(role,url)
@@ -719,6 +725,7 @@ def install(m):
                     assert asset.status_code==200 and marker in asset.data,(name,asset.status_code)
                 default_page=other.get("/",base_url=m.ORIGIN).get_data(as_text=True)
                 assert 'data-living="discover"' in default_page and 'data-living-system="native"' in default_page
+                assert 'data-cw-mode="world"' in default_page and 'data-community-brand="white"' in default_page
                 page=other.get("/?classic=1",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "/motion/gsap.min.js" in page and "window.PET_NATIVE_HERO=function()" in page
                 assert "/motion/pet-motion.js" not in other.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
@@ -753,7 +760,9 @@ def install(m):
                 for url in ("/id","/feed","/catalog?role=doctor","/demo-roles"):
                     native=other.get(url,base_url=m.ORIGIN)
                     assert native.status_code in (200,302),(url,native.status_code)
-                    if native.status_code==200:assert 'data-living-system="native"' in native.get_data(as_text=True),url
+                    if native.status_code==200:
+                        assert 'data-living-system="native"' in native.get_data(as_text=True),url
+                        assert 'data-community-brand="white"' in native.get_data(as_text=True),url
                 # Synthetic iframe check: keep sandbox flags and exact script contents.
                 test_iframe='<iframe sandbox="allow-scripts" srcdoc="&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;script&gt;var x=1;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>'
                 styled=living_legacy_style(test_iframe)
