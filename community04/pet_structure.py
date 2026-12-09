@@ -64,6 +64,8 @@ def install(m,demo_path,task_counts,enter):
                 if c.execute("SELECT 1 FROM sl_reactions WHERE uid=? AND post=? AND kind=?",q).fetchone():
                     c.execute("DELETE FROM sl_reactions WHERE uid=? AND post=? AND kind=?",q)
                 else:c.execute("INSERT INTO sl_reactions VALUES(?,?,?)",q)
+        mode=request.form.get("return_layout","")
+        if mode in ("feed","world","journal"):return redirect("/community-new/"+mode+"#post-"+str(pid))
         return redirect("/structure/club#post-"+str(pid))
     @app.post("/structure/publish")
     def publish():
@@ -72,6 +74,8 @@ def install(m,demo_path,task_counts,enter):
         with m.db() as c:
             if c.execute("SELECT count(*) FROM posts WHERE uid=?",(u["id"],)).fetchone()[0]>=100:abort(409)
             c.execute("INSERT INTO posts(uid,body,created) VALUES(?,?,?)",(u["id"],body,int(time.time())))
+        mode=request.form.get("return_layout","")
+        if mode in ("feed","world","journal"):return redirect("/community-new/"+mode)
         return redirect("/structure/club")
     @app.post("/structure/task/<int:tid>")
     def task(tid):
