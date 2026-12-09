@@ -182,10 +182,15 @@ def install(m):
     def demo_aware_db():
         p = demo_path()
         if p is None:
+            if has_request_context() and not is_staff_path() and session.get("demo_key"):
+                abort(403)
             with real_db() as c:
                 yield c
             return
-        c = sqlite3.connect(str(p), timeout=15)
+        try:
+            c = sqlite3.connect(p.as_uri()+"?mode=rw", uri=True, timeout=15)
+        except sqlite3.OperationalError:
+            abort(403)
         c.row_factory = sqlite3.Row
         c.execute("PRAGMA foreign_keys=ON")
         try:
@@ -275,6 +280,8 @@ def install(m):
                     for idx,body in enumerate(bodies):
                         c.execute("INSERT INTO posts(uid,body,created) VALUES(?,?,?)",(ids[role],body,stamp-(idx+1)*3600))
                 fill_demo_extra(c,m,ids,stamp)
+                from pet_role_cabinet import seed_studio
+                seed_studio(c,ids,stamp)
                 c.commit()
             except Exception:
                 c.close()
@@ -529,7 +536,7 @@ def install(m):
             return redirect("/demo/profile")
         label,city,bio,details=PROFILE_DATA[role]
         b='<div class="hero"><small>LEGREENGO ID · ДЕМО</small><h1>'+m.s(u["name"])+'</h1><p>'+m.s(label)+' · '+m.s(u["city"])+'</p>'+m.tag("Тестовый профиль")+'</div>'
-        b+='<div class="lg-content-grid lg-profile-grid"><div>'+m.panel("О профиле",'<p>'+m.s(u["description"])+'</p>'+''.join(m.row(k,v) for k,v in details)+m.row("Логин","demo_"+role)+m.row("Контакт","demo_"+role+"@example.invalid"))
+        b+=m.link("Открыть персональный кабинет","/cabinet")+'<div class="lg-content-grid lg-profile-grid"><div>'+m.panel("О профиле",'<p>'+m.s(u["description"])+'</p>'+''.join(m.row(k,v) for k,v in details)+m.row("Логин","demo_"+role)+m.row("Контакт","demo_"+role+"@example.invalid"))
         b+='</div><div>'+demo_dashboard(u)+'</div><div class="lg-profile-form">'+m.panel("Изменить тестовые сведения",m.form("/demo/profile",m.field("Имя / название","name",u["name"],"text",'required maxlength="100"')+m.field("Город","city",u["city"],"text",'required maxlength="60"')+m.area("О себе","description",u["description"])))+m.link("Рабочий кабинет","/cabinet")
         return m.layout("Демо-профиль",b+'</div></div>')
     # Locally vendored, pinned GSAP assets; no third-party runtime requests.
@@ -723,13 +730,13 @@ def install(m):
         if community_home_route():return "home"
         if p in ("/community-hub/club","/feed","/community-new/feed","/community-new/journal") or p.startswith(("/structure/club","/structure/journal","/community-editorial/article/","/community-editorial/event/")) or (p=="/" and v in ("events","academy")):return "club"
         if p.startswith("/structure/signal") or (p=="/" and v=="chat"):return "chats"
-        if p.startswith(("/demo/","/demo-roles","/cabinet","/workspace","/id","/login","/register","/community-hub/profile","/community-hub/settings","/bookings")):return "profile"
+        if p.startswith(("/demo/","/demo-roles","/community-help","/cabinet","/workspace","/id","/login","/register","/community-hub/profile","/community-hub/settings","/bookings")):return "profile"
         if p=="/my-home" and request.args.get("tab") in ("pets","shopping","projects"):return "profile"
         return "services"
     def nav_tools(u):
         if not u:return []
         rows=[("USER","Рабочий кабинет","/cabinet")]+list(m.QUICK.get(u["role"],[]))
-        if demo_path():rows += [("EVENT","Мои дела","/demo/tasks"),("CLUB","Мои публикации","/demo/publications")]
+        if demo_path():rows += [("EVENT","Мои дела","/demo/tasks"),("CLUB","Мои публикации","/demo/publications"),("CREATOR","Студия контента","/demo/studio")]
         seen=set();out=[]
         for ico,label,url in rows:
             if url in seen or ("(демо)" in label and not demo_path()):continue
@@ -769,6 +776,8 @@ def install(m):
     @app.get("/community-hub/<section>")
     def community_hub(section):
         u=m.fetchuser()
+        if section=="profile" and u and u["role"] in NAMES:
+            return render_role_cabinet(u)
         groups={
             "services":("Сервисы","Все возможности в одном месте",[("VET","Ветеринары","/catalog?role=doctor"),("CLINIC","Клиники","/catalog?role=clinic"),("BREED","Заводчики","/catalog?role=breeder"),("SPACE","3D-пространство","/my-home"),("SHOP","Маркет","/?view=directory"),("EDU","Академия","/?view=academy"),("LAB","Лаборатория","/structure/workshop"),("GRID","Карта сервисов","/structure/orbit")]),
             "club":("Клуб","Общение, знания и события",[("CLUB","Лента сообщества","/community-new/feed"),("CLUB","Обсуждения","/structure/club"),("EDU","Журнал","/structure/journal"),("VET","Советы специалистов","/structure/journal?edition=expert"),("EVENT","Мероприятия","/?view=events"),("CARE","Истории питомцев","/structure/club?filter=owners")]),
@@ -841,7 +850,7 @@ def install(m):
         if unified:
             scope="planner" if planner and not habitat_panel else "home" if cw_body and not inner_nav else "section"
             html=html.replace("<html",'<html data-community-design="'+design+'" data-community-scope="'+scope+'"'+(' data-lg-habitat="'+habitat+'"' if habitat else ""),1)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-unified.css?v=3.3.1"></head>',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-unified.css?v=3.4"></head>',1)
             if inner_nav:
                 html=html.replace("<html",'<html data-lg-navigation="inner"',1)
                 html=html.replace("</body>",nav_mobile()+"</body>",1)
@@ -889,6 +898,8 @@ def install(m):
     install_living(m,demo_path,task_counts,enter)
     from pet_community_white import install as install_white
     white_render=install_white(m,demo_path,task_counts,enter)
+    from pet_role_cabinet import install as install_role_cabinet
+    render_role_cabinet=install_role_cabinet(m,demo_path,demo_user,task_counts)
     # Verify both the existing app and the extension before accepting traffic.
     def test():
         import tempfile
@@ -1063,7 +1074,7 @@ def install(m):
                         page=white_client.get(url,base_url=m.ORIGIN)
                         assert page.status_code==200,(design,url,page.status_code)
                         h=page.get_data(as_text=True)
-                        assert 'data-community-design="'+design+'"' in h and 'class="lg-sectionbar"' in h and "pet-community-unified.css?v=3.3.1" in h,(design,url)
+                        assert 'data-community-design="'+design+'"' in h and 'class="lg-sectionbar"' in h and "pet-community-unified.css?v=3.4" in h,(design,url)
                         assert 'class="lg-sectionnav"' not in h and 'class="lg-mobile-nav"' in h,(design,url)
                         assert 'class="lg-primary-nav"' in h,(design,url)
                     h=white_client.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
@@ -1181,7 +1192,7 @@ def install(m):
                         h=page.get_data(as_text=True)
                         assert page.status_code==200 and 'data-lg-habitat="'+tab+'"' in h,(design,tab)
                         assert 'data-community-scope="section"' in h and 'data-community-design="'+design+'"' in h,(design,tab)
-                        assert "/motion/pet-community-white.css?v=3.3.1" in h and "/motion/pet-community-unified.css?v=3.3.1" in h
+                        assert "/motion/pet-community-white.css?v=3.3.1" in h and "/motion/pet-community-unified.css?v=3.4" in h
                         assert "/motion/pet-motion.js" not in h and "/motion/lenis.min.js" not in h,(design,tab)
                         assert 'class="lg-primary-nav"' in h and 'class="lg-mobile-nav"' in h
                     h=cl.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
@@ -1189,7 +1200,31 @@ def install(m):
                     assert 'data-community-design="'+design+'"' in h and "/motion/pet-community-white.css" not in h and "/motion/pet-motion.js" not in h
                     assert "Персик" in cl.get("/my-home?tab=pets",base_url=m.ORIGIN).get_data(as_text=True)
                     assert "Дом Персика" in cl.get("/my-home?tab=projects",base_url=m.ORIGIN).get_data(as_text=True)
-                print("PET DEMO SELFTEST PASS 3.3.1: habitat tabs themed, planner isolated, unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                cl.get("/community-new/editorial",base_url=m.ORIGIN)
+                for role in NAMES:
+                    switch(role)
+                    for design in ("editorial","world"):
+                        cl.get("/community-design/"+design,query_string={"next":"/cabinet"},base_url=m.ORIGIN)
+                        for url in ("/cabinet","/community-hub/profile"):
+                            page=cl.get(url,base_url=m.ORIGIN)
+                            h=page.get_data(as_text=True)
+                            assert page.status_code==200 and 'data-rc-role="'+role+'"' in h,(role,design,url)
+                            assert 'data-community-design="'+design+'"' in h and "Студия контента" in h,(role,design,url)
+                    cl.get("/community-new/editorial",base_url=m.ORIGIN)
+                switch("ambassador")
+                t=token("/demo/studio")
+                data={"csrf":t,"kind":"video","title":"Проверка черновика 340","body":"Сценарий","due":date.today().isoformat()}
+                assert cl.post("/demo/studio",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data=data).status_code==302
+                h=cl.get("/demo/studio",base_url=m.ORIGIN).get_data(as_text=True)
+                assert "Проверка черновика 340" in h
+                did=re.findall(r'/demo/studio/(\d+)/delete',h)[0]
+                switch("breeder")
+                assert "Проверка черновика 340" not in cl.get("/demo/studio",base_url=m.ORIGIN).get_data(as_text=True)
+                t=token("/demo/studio")
+                assert cl.post("/demo/studio/"+did+"/delete",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"confirm":"1"}).status_code==404
+                assert app.test_client().get("/demo/studio",base_url=m.ORIGIN).status_code==403
+                assert app.test_client().get("/community-help",base_url=m.ORIGIN).status_code==200
+                print("PET DEMO SELFTEST PASS 3.4: role cabinets, content drafts and ownership, habitat tabs themed, planner isolated, unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()
