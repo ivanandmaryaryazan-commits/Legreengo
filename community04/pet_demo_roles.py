@@ -655,6 +655,11 @@ def install(m):
         return request.path=="/appearance" or request.path.startswith("/structure") or (request.path=="/" and ("classic" in request.args or "theme" in request.args))
     def living_planner():
         return request.path=="/space" or request.path=="/my-home" or request.path.startswith("/my-home/")
+    def habitat_section():
+        # Only known non-canvas tabs get the complete section stylesheet.
+        if request.path!="/my-home":return ""
+        tab=request.args.get("tab","")
+        return tab if tab in ("pets","shopping","projects") else "space"
     def living_context(u):
         urls=[("discover","Открытие"),("care","Забота"),("pro","Работа")]
         b='<div class="ls-context" aria-label="Living System"><a class="ls-home" href="/">legreengo.</a><div class="ls-contextlinks">'
@@ -719,7 +724,7 @@ def install(m):
         if p in ("/community-hub/club","/feed","/community-new/feed","/community-new/journal") or p.startswith(("/structure/club","/structure/journal","/community-editorial/article/","/community-editorial/event/")) or (p=="/" and v in ("events","academy")):return "club"
         if p.startswith("/structure/signal") or (p=="/" and v=="chat"):return "chats"
         if p.startswith(("/demo/","/demo-roles","/cabinet","/workspace","/id","/login","/register","/community-hub/profile","/community-hub/settings","/bookings")):return "profile"
-        if p=="/my-home" and request.args.get("tab")=="pets":return "profile"
+        if p=="/my-home" and request.args.get("tab") in ("pets","shopping","projects"):return "profile"
         return "services"
     def nav_tools(u):
         if not u:return []
@@ -782,6 +787,8 @@ def install(m):
         current=bool(demo_path() and u)
         archive=living_archive()
         planner=living_planner()
+        habitat=habitat_section()
+        habitat_panel=habitat in ("pets","shopping","projects")
         living_body='data-living="' in body
         cw_body='class="cw-root"' in body
         explicit_archive=request.path in ("/appearance","/structure") or request.path.startswith(("/living","/air")) or (request.path=="/" and ("classic" in request.args or "theme" in request.args))
@@ -790,11 +797,11 @@ def install(m):
         if cw_body:
             match=re.search(r'data-cw-mode="(editorial|world)"',body)
             if match:design=match.group(1)
-        new_white=unified and not planner
+        new_white=unified and (not planner or habitat_panel)
         inner_nav=unified and not community_home_route()
         public_kind="planner" if planner else "legacy" if legacy or request.args.get("view") else "native"
         if unified and (not cw_body or 'data-cw-mode="feed"' in body or 'data-cw-mode="journal"' in body):
-            body=community_sectionbar(title,u,design,planner)+body
+            body=community_sectionbar(title,u,design,planner and not habitat_panel)+body
         elif not unified and not archive and not planner and not living_body:
             body=living_context(u)+body
         if not archive and not planner and not unified:
@@ -830,11 +837,11 @@ def install(m):
                 html=html.replace('<a class="idtop" href="/id"','<a class="pet-theme-link" href="/appearance" aria-label="Оформление"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3c-.8-.9-.2-2.7 1.3-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/></svg><span>Цвет</span></a><a class="idtop" href="/id"',1)
         if new_white:
             html=html.replace("<html",'<html data-community-brand="white"',1)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=3.3"></head>',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=3.3.1"></head>',1)
         if unified:
-            scope="planner" if planner else "home" if cw_body and not inner_nav else "section"
-            html=html.replace("<html",'<html data-community-design="'+design+'" data-community-scope="'+scope+'"',1)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-unified.css?v=3.3"></head>',1)
+            scope="planner" if planner and not habitat_panel else "home" if cw_body and not inner_nav else "section"
+            html=html.replace("<html",'<html data-community-design="'+design+'" data-community-scope="'+scope+'"'+(' data-lg-habitat="'+habitat+'"' if habitat else ""),1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-unified.css?v=3.3.1"></head>',1)
             if inner_nav:
                 html=html.replace("<html",'<html data-lg-navigation="inner"',1)
                 html=html.replace("</body>",nav_mobile()+"</body>",1)
@@ -1056,7 +1063,7 @@ def install(m):
                         page=white_client.get(url,base_url=m.ORIGIN)
                         assert page.status_code==200,(design,url,page.status_code)
                         h=page.get_data(as_text=True)
-                        assert 'data-community-design="'+design+'"' in h and 'class="lg-sectionbar"' in h and "pet-community-unified.css?v=3.3" in h,(design,url)
+                        assert 'data-community-design="'+design+'"' in h and 'class="lg-sectionbar"' in h and "pet-community-unified.css?v=3.3.1" in h,(design,url)
                         assert 'class="lg-sectionnav"' not in h and 'class="lg-mobile-nav"' in h,(design,url)
                         assert 'class="lg-primary-nav"' in h,(design,url)
                     h=white_client.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
@@ -1164,7 +1171,25 @@ def install(m):
                         assert h.count('class="lg-nav-link lg-active"')==1,(role,url)
                         assert 'class="lg-sectionnav"' not in h,(role,url)
                         for _,_,tool in m.QUICK[role]:assert m.s(tool) in h,(role,url,tool)
-                print("PET DEMO SELFTEST PASS 3.3: unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                # Each of the personal habitat tabs must inherit both designs, without
+                # loading animation engines or changing the planner route or its state.
+                switch("buyer")
+                for design in ("editorial","world"):
+                    cl.get("/community-design/"+design,query_string={"next":"/my-home?tab=pets"},base_url=m.ORIGIN)
+                    for tab in ("pets","shopping","projects"):
+                        page=cl.get("/my-home?tab="+tab,base_url=m.ORIGIN)
+                        h=page.get_data(as_text=True)
+                        assert page.status_code==200 and 'data-lg-habitat="'+tab+'"' in h,(design,tab)
+                        assert 'data-community-scope="section"' in h and 'data-community-design="'+design+'"' in h,(design,tab)
+                        assert "/motion/pet-community-white.css?v=3.3.1" in h and "/motion/pet-community-unified.css?v=3.3.1" in h
+                        assert "/motion/pet-motion.js" not in h and "/motion/lenis.min.js" not in h,(design,tab)
+                        assert 'class="lg-primary-nav"' in h and 'class="lg-mobile-nav"' in h
+                    h=cl.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
+                    assert 'data-lg-habitat="space"' in h and 'data-community-scope="planner"' in h
+                    assert 'data-community-design="'+design+'"' in h and "/motion/pet-community-white.css" not in h and "/motion/pet-motion.js" not in h
+                    assert "Персик" in cl.get("/my-home?tab=pets",base_url=m.ORIGIN).get_data(as_text=True)
+                    assert "Дом Персика" in cl.get("/my-home?tab=projects",base_url=m.ORIGIN).get_data(as_text=True)
+                print("PET DEMO SELFTEST PASS 3.3.1: habitat tabs themed, planner isolated, unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()
