@@ -423,7 +423,7 @@ def install(m):
         return m.layout("Демо-профиль",b)
     # Locally vendored, pinned GSAP assets; no third-party runtime requests.
     motion_assets=Path(__file__).with_name("motion")
-    motion_files={"gsap.min.js","ScrollTrigger.min.js","pet-motion.js","pet-themes.js","pet-themes.css","lenis.min.js","lenis.css","pet-hairline.js","pet-structure.css","pet-living.css","pet-living-global.css"}
+    motion_files={"gsap.min.js","ScrollTrigger.min.js","pet-motion.js","pet-themes.js","pet-themes.css","lenis.min.js","lenis.css","pet-hairline.js","pet-structure.css","pet-living.css","pet-living-global.css","pet-community-white.css"}
     hairline_files={"hairline-kernel.js":"kernel.js","hairline-riffle.js":"examples/riffle.js"}
     @app.get("/motion/<name>")
     def motion_asset(name):
@@ -575,10 +575,11 @@ def install(m):
         archive=living_archive()
         planner=living_planner()
         living_body='data-living="' in body
+        new_white='class="cw-root"' in body or (not planner and request.cookies.get("pet_community_layout","") in ("feed","world","journal") and not request.path.startswith(("/living","/air","/appearance")) and not (request.path=="/" and ("classic" in request.args or "theme" in request.args)) and (not archive or request.path in ("/structure/club","/structure/journal","/structure/signal")))
         public_kind="planner" if planner else "legacy" if legacy or request.args.get("view") else "native"
         if not archive and not planner and not living_body:
             body=living_context(u)+body
-        if not archive and not planner:
+        if not archive and not planner and not new_white:
             body=living_palette_picker()+body
         if current:
             if request.path=="/" and not request.args.get("view") and archive:
@@ -609,6 +610,9 @@ def install(m):
             html=html.replace("</head>",'<link rel="stylesheet" href="/motion/lenis.css">'+('<link rel="stylesheet" href="/motion/pet-themes.css"><script src="/motion/pet-themes.js"></script>' if archive else "")+"</head>",1)
             if archive:
                 html=html.replace('<a class="idtop" href="/id"','<a class="pet-theme-link" href="/appearance" aria-label="Оформление"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3c-.8-.9-.2-2.7 1.3-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/></svg><span>Цвет</span></a><a class="idtop" href="/id"',1)
+        if new_white:
+            html=html.replace("<html",'<html data-community-brand="white"',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css"></head>',1)
         return html
     m.layout=layout
     def navigation(u,office):
@@ -618,7 +622,7 @@ def install(m):
             if demo_path() and u:
                 personal=m.navitem("USER","Мой профиль","/demo/profile")+m.navitem("EVENT","Мои дела","/demo/tasks")+m.navitem("CLUB","Мои публикации","/demo/publications")
                 html=html.replace('<div class="navcaption">',personal+'<div class="navcaption">',1)
-            html=html.replace("</aside>",m.navitem("USER","Демо · Сменить роль" if demo_path() else "Демо-профили","/demo-roles")+(m.navitem("PET","Living System · 1.0","/living")+m.navitem("GRID","Структура · Structure Lab","/structure")+m.navitem("GRID","Оформление · Color Lab","/appearance") if motion_page() else "")+('<button type="button" class="pet-motion-toggle out" data-pet-motion-toggle aria-pressed="true">Эффекты: вкл.</button>' if motion_page() else "")+"</aside>",1)
+            html=html.replace("</aside>",m.navitem("USER","Демо · Сменить роль" if demo_path() else "Демо-профили","/demo-roles")+(m.navitem("GRID","Новое оформление · White","/community-new/feed")+m.navitem("PET","Living System · 1.0","/living")+m.navitem("GRID","Структура · Structure Lab","/structure")+m.navitem("GRID","Оформление · Color Lab","/appearance") if motion_page() else "")+('<button type="button" class="pet-motion-toggle out" data-pet-motion-toggle aria-pressed="true">Эффекты: вкл.</button>' if motion_page() else "")+"</aside>",1)
         return html
     m.navigation=navigation
     def identity():
@@ -633,6 +637,11 @@ def install(m):
         if not request.args.get("view") and not living_archive():
             u=m.fetchuser()
             shell="care" if u and u["role"]=="buyer" else "pro" if u else "discover"
+            selected=request.cookies.get("pet_community_layout","")
+            if selected in ("feed","world","journal"):
+                return white_render(selected)
+            if selected!="legacy" and shell in ("discover","care"):
+                return white_render("world" if shell=="care" else "feed")
             return app.view_functions["living_page"](shell)
         html=original_home()
         if isinstance(html,str) and not request.args.get("view") and not m.fetchuser():
@@ -643,6 +652,8 @@ def install(m):
     install_structure(m,demo_path,task_counts,enter)
     from pet_living import install as install_living
     install_living(m,demo_path,task_counts,enter)
+    from pet_community_white import install as install_white
+    white_render=install_white(m,demo_path,task_counts,enter)
     # Verify both the existing app and the extension before accepting traffic.
     def test():
         import tempfile
@@ -753,6 +764,15 @@ def install(m):
                 for mode in ("club","life","studio","journal","signal","orbit","atlas","dispatch","workshop"):
                     assert other.get("/structure/"+mode,base_url=m.ORIGIN).status_code==200
                 assert other.get("/structure",base_url=m.ORIGIN).status_code==200
+                white_client=app.test_client()
+                for mode in ("feed","world","journal"):
+                    white_page=white_client.get("/community-new/"+mode,base_url=m.ORIGIN)
+                    assert white_page.status_code==200 and 'data-cw-mode="'+mode+'"' in white_page.get_data(as_text=True),mode
+                    assert '/motion/pet-community-white.css' in white_page.get_data(as_text=True)
+                assert 'data-cw-mode="journal"' in white_client.get("/",base_url=m.ORIGIN).get_data(as_text=True)
+                assert white_client.get("/motion/pet-community-white.css",base_url=m.ORIGIN).mimetype=="text/css"
+                assert white_client.get("/community-new/legacy",base_url=m.ORIGIN).status_code==302
+                assert 'class="lo-root' in white_client.get("/",base_url=m.ORIGIN).get_data(as_text=True)
                 for shell in ("discover","care","pro","system"):
                     assert other.get("/living/"+shell,base_url=m.ORIGIN).status_code==200
                 for shell in ("discover","care","pro"):
@@ -767,6 +787,7 @@ def install(m):
                 assert "Персик" in cl.get("/structure/life",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "Персик" in cl.get("/living/care",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "Персик" in cl.get("/air/care",base_url=m.ORIGIN).get_data(as_text=True)
+                assert "Персик" in cl.get("/",base_url=m.ORIGIN).get_data(as_text=True)
                 t=token("/living/care")
                 assert cl.post("/living/task/1",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"shell":"care","status":"done"}).status_code==302
                 assert "Проверочная публикация 082" in cl.get("/structure/club",base_url=m.ORIGIN).get_data(as_text=True)
