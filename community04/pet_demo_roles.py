@@ -861,7 +861,7 @@ def install(m):
                 html=html.replace('<a class="idtop" href="/id"','<a class="pet-theme-link" href="/appearance" aria-label="Оформление"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3c-.8-.9-.2-2.7 1.3-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/></svg><span>Цвет</span></a><a class="idtop" href="/id"',1)
         if new_white:
             html=html.replace("<html",'<html data-community-brand="white"',1)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=3.4.4"></head>',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=3.4.5"></head>',1)
         if unified:
             scope="planner" if planner and not habitat_panel else "home" if cw_body and not inner_nav else "section"
             html=html.replace("<html",'<html data-community-design="'+design+'" data-community-scope="'+scope+'"'+(' data-lg-habitat="'+habitat+'"' if habitat else ""),1)
@@ -1215,7 +1215,7 @@ def install(m):
                         h=page.get_data(as_text=True)
                         assert page.status_code==200 and 'data-lg-habitat="'+tab+'"' in h,(design,tab)
                         assert 'data-community-scope="section"' in h and 'data-community-design="'+design+'"' in h,(design,tab)
-                        assert "/motion/pet-community-white.css?v=3.4.4" in h and "/motion/pet-community-unified.css?v=3.4.4" in h
+                        assert "/motion/pet-community-white.css?v=3.4.5" in h and "/motion/pet-community-unified.css?v=3.4.4" in h
                         assert "/motion/pet-motion.js" not in h and "/motion/lenis.min.js" not in h,(design,tab)
                         assert 'class="lg-primary-nav"' in h and 'class="lg-mobile-nav"' in h
                     h=cl.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
@@ -1256,7 +1256,12 @@ def install(m):
                         page=cl.get("/community-new/"+design,base_url=m.ORIGIN)
                         h=page.get_data(as_text=True)
                         assert page.status_code==200 and 'class="cw-topicon cw-notifications"' in h,(role,design)
-                        assert 'class="cw-menu"' in h and 'href="/bookings"' in h and 'href="/structure/signal"' in h and 'href="/id"' in h,(role,design)
+                        assert 'class="cw-menu"' in h,(role,design)
+                        top=h.split('<div class="cw-top">',1)[1].split('</details>',1)[0].split('<details class="cw-menu">',1)[0]
+                        assert top.count('class="cw-topicon')==1,(role,design)
+                        for duplicate in ('href="/bookings"','href="/structure/signal"','href="/id"'):
+                            assert duplicate not in top,(role,design,duplicate)
+                        assert 'href="/community-notifications"' in top,(role,design)
                         alerts=cl.get("/community-notifications",base_url=m.ORIGIN)
                         assert alerts.status_code==200 and "Активные записи и заявки" in alerts.get_data(as_text=True),(role,design)
                 guest_alerts=app.test_client().get("/community-notifications",base_url=m.ORIGIN)
@@ -1280,7 +1285,7 @@ def install(m):
                                 assert 'class="lg-sectionnav"' not in h
                                 strip=h.split('class="demo-strip"',1)[1].split('</div>',1)[0]
                                 assert 'Сменить роль' not in strip
-                print("PET DEMO SELFTEST PASS 3.4.4: unified outline mobile dock, notification bell and activity overview, direct ID and profile cabinets, role cabinets, content drafts and ownership, habitat tabs themed, planner isolated, unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                print("PET DEMO SELFTEST PASS 3.4.5: simplified homepage header, unified outline mobile dock, notification bell and activity overview, direct ID and profile cabinets, role cabinets, content drafts and ownership, habitat tabs themed, planner isolated, unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()
