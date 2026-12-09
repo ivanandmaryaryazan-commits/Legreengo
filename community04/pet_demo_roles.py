@@ -332,8 +332,10 @@ def install(m):
                 abort(403)
             session["uid"] = uid[0]
         response=redirect("/")
-        # A role switch always lands on the role-aware dashboard, not an archived or common feed.
-        response.set_cookie("pet_community_layout_v3","editorial",max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
+        # Keep the selected comparison design across role switches; archived layouts
+        # and shared feed still fall back to the role-aware editorial dashboard.
+        selected=request.cookies.get("pet_community_layout_v3","")
+        response.set_cookie("pet_community_layout_v3",selected if selected in ("world","editorial") else "editorial",max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
         return response
     # All public passwordless actions use existing server-side CSRF validation.
     @app.route("/demo-roles",methods=["GET","POST"])
@@ -722,7 +724,7 @@ def install(m):
                 html=html.replace('<a class="idtop" href="/id"','<a class="pet-theme-link" href="/appearance" aria-label="Оформление"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3c-.8-.9-.2-2.7 1.3-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/></svg><span>Цвет</span></a><a class="idtop" href="/id"',1)
         if new_white:
             html=html.replace("<html",'<html data-community-brand="white"',1)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=3.0"></head>',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=3.1"></head>',1)
         return html
     m.layout=layout
     def navigation(u,office):
@@ -929,7 +931,7 @@ def install(m):
                     art=white_client.get("/community-art/"+name,base_url=m.ORIGIN)
                     assert art.status_code==200 and art.mimetype=="image/webp" and art.data[:4]==b"RIFF" and art.data[8:12]==b"WEBP",name
                 assert white_client.get("/community-art/not-allowed",base_url=m.ORIGIN).status_code==404
-                for name in ("editorial-hero","story","expert","wheel","food","house","avatar"):
+                for name in ("editorial-hero","story","expert","wheel","food","house","avatar","community-avatars"):
                     art=white_client.get("/community-editorial/art/"+name,base_url=m.ORIGIN)
                     assert art.status_code==200 and art.mimetype=="image/webp" and art.data[:4]==b"RIFF" and art.data[8:12]==b"WEBP",name
                 for slide in ("1","2","3"):
@@ -989,7 +991,23 @@ def install(m):
                     assert c.execute("SELECT count(*) FROM users").fetchone()[0]==0
                 t=token("/login?role=doctor")
                 assert cl.post("/login",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":"doctor","login":"demo_doctor","password":DEMO_PASSWORD,"csrf":t}).status_code==302
-                print("PET DEMO SELFTEST PASS 3.0: editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                # Comparison must preserve the identity, sandbox and selected layout across all roles.
+                for role in NAMES:
+                    world_page=cl.get("/community-new/world",base_url=m.ORIGIN)
+                    assert world_page.status_code==200 and 'class="cw-compare"' in world_page.get_data(as_text=True)
+                    t=token("/demo-roles")
+                    assert cl.post("/demo-roles",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":role,"csrf":t}).status_code==302
+                    world_home=cl.get("/",base_url=m.ORIGIN).get_data(as_text=True)
+                    assert 'data-cw-mode="world"' in world_home and m.ROLEBRAND[role] in world_home,role
+                    with cl.session_transaction(base_url=m.ORIGIN) as sess:
+                        before=(sess["demo_key"],sess["uid"])
+                    editorial_page=cl.get("/community-new/editorial",base_url=m.ORIGIN)
+                    eh=editorial_page.get_data(as_text=True)
+                    assert editorial_page.status_code==200 and 'class="cw-compare"' in eh and 'data-ed-role="'+role+'"' in eh and '/community-editorial/art/community-avatars' in eh,role
+                    with cl.session_transaction(base_url=m.ORIGIN) as sess:
+                        assert (sess["demo_key"],sess["uid"])==before,role
+                    assert 'data-cw-mode="editorial"' in cl.get("/",base_url=m.ORIGIN).get_data(as_text=True)
+                print("PET DEMO SELFTEST PASS 3.1: avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()
