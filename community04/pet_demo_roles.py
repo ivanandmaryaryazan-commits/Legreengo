@@ -732,7 +732,7 @@ def install(m):
         if community_home_route():return "home"
         if p in ("/community-hub/club","/feed","/community-new/feed","/community-new/journal") or p.startswith(("/structure/club","/structure/journal","/community-editorial/article/","/community-editorial/event/")) or (p=="/" and v in ("events","academy")):return "club"
         if p.startswith("/structure/signal") or (p=="/" and v=="chat"):return "chats"
-        if p.startswith(("/demo/","/demo-roles","/community-help","/cabinet","/workspace","/id","/login","/register","/community-hub/profile","/community-hub/settings","/bookings")):return "profile"
+        if p.startswith(("/demo/","/demo-roles","/community-notifications","/community-help","/cabinet","/workspace","/id","/login","/register","/community-hub/profile","/community-hub/settings","/bookings")):return "profile"
         if p=="/my-home" and request.args.get("tab") in ("pets","shopping","projects"):return "profile"
         return "services"
     def nav_tools(u):
@@ -761,40 +761,14 @@ def install(m):
         demo_selected=request.path=="/demo-roles"
         role_label=m.ROLEBRAND.get(u["role"],"Личный кабинет") if u else "Гость"
         b='<div class="lg-side"><div class="lg-side-identity">'+m.icon("USER")+'<div><b>'+m.s(role_label)+'</b><small>'+("Тестовый профиль" if u and demo_path() else "Личный кабинет" if u else "Сообщество LEGREENGO")+'</small></div></div><div class="lg-side-caption">Основное</div><nav class="lg-primary-nav" aria-label="Основное меню">'
-        b+=''.join(nav_link(ico,label,url,area==key and not selected and not settings and not demo_selected) for key,ico,label,url in nav_primary())+'</nav>'
+        b+=''.join(primary_link(key,label,url,area==key and not selected and not settings and not demo_selected,"lg-nav-link") for key,ico,label,url in nav_primary())+'</nav>'
         if tools:
             b+='<div class="lg-side-caption">Мои инструменты</div><nav class="lg-role-nav" aria-label="Инструменты профиля">'+''.join(nav_link(ico,label,url,selected==url) for ico,label,url in tools)+'</nav>'
         b+='<div class="lg-side-caption">Управление</div><nav class="lg-settings-nav" aria-label="Управление">'+nav_link("GRID","Настройки оформления","/community-hub/settings",settings)
         if not u or demo_path():b+=nav_link("USER","Сменить роль" if u else "Демо-профили","/demo-roles",demo_selected)
         return b+'</nav></div>'
-    # Mobile-only outline icons: keep desktop navigation and section routes intact.
-    def nav_mobile(original_html=""):
-        from html.parser import HTMLParser
-        class OldDock(HTMLParser):
-            def __init__(self):
-                super().__init__()
-                self.stack=[];self.dock=False;self.link=None;self.links={}
-            def handle_starttag(self,tag,attrs):
-                attrs=dict(attrs)
-                if tag in ("area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"):return
-                is_dock="bottomnav" in attrs.get("class","").split()
-                self.stack.append((tag,is_dock))
-                if is_dock:self.dock=True
-                if self.dock and tag=="a":self.link=[attrs.get("href",""),""]
-            def handle_data(self,data):
-                if self.link is not None:self.link[1]+=data
-            def handle_endtag(self,tag):
-                if tag=="a" and self.link is not None:
-                    url,label=self.link
-                    if url.startswith("/") and not url.startswith("//") and "\\" not in url:
-                        self.links[label.strip()]=url
-                    self.link=None
-                for i in range(len(self.stack)-1,-1,-1):
-                    if self.stack[i][0]==tag:
-                        self.stack=self.stack[:i];break
-                self.dock=any(x[1] for x in self.stack)
-        old=OldDock()
-        if original_html:old.feed(original_html)
+    # Shared five outline glyphs for desktop and mobile primary navigation.
+    def primary_icon(key):
         shapes={
             "home":'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1z"/>',
             "services":'<rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/>',
@@ -802,15 +776,12 @@ def install(m):
             "chats":'<path d="M21 11.5a9.5 9.5 0 0 1-9.5 9.5 9.7 9.7 0 0 1-4.1-.9L3 21l.9-4.4A9.5 9.5 0 1 1 21 11.5Z"/>',
             "profile":'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
         }
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shapes[key]+'</svg>'
+    def primary_link(key,label,url,active,cls):
+        return '<a class="'+cls+(' lg-active' if active else '')+'" data-lg-tab="'+key+'" href="'+m.s(url)+'"'+(' aria-current="page"' if active else '')+'>'+primary_icon(key)+'<span>'+m.s(label)+'</span></a>'
+    def nav_mobile():
         area=nav_area()
-        items=[]
-        for key,ico,label,url in nav_primary():
-            # On the approved homepages preserve the existing dock destinations.
-            url=old.links.get(label,old.links.get("ID",url) if key=="profile" else url)
-            label="ID" if key=="profile" else label
-            active=area==key
-            items.append('<a class="lg-mobile-item'+(' lg-active' if active else '')+'" data-lg-tab="'+key+'" href="'+m.s(url)+'"'+(' aria-current="page"' if active else '')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shapes[key]+'</svg><span>'+m.s(label)+'</span></a>')
-        return '<nav class="lg-mobile-nav" aria-label="Основное меню">'+''.join(items)+'</nav>'
+        return '<nav class="lg-mobile-nav" aria-label="Основное меню">'+''.join(primary_link(key,"ID" if key=="profile" else label,url,area==key,"lg-mobile-item") for key,ico,label,url in nav_primary())+'</nav>'
     def community_sectionbar(title,u,design,planner=False):
         from urllib.parse import urlencode
         target=request.full_path.rstrip("?")
@@ -862,7 +833,7 @@ def install(m):
         if current:
             if request.path=="/" and not request.args.get("view") and archive:
                 body=demo_dashboard(u)+body
-            body='<div class="demo-strip"><span>Демо · '+m.s(NAMES.get(u["role"],("",""))[1])+'</span><a href="/demo-roles">Сменить роль →</a></div>'+body
+            body='<div class="demo-strip"><span>Демо · '+m.s(NAMES.get(u["role"],("",""))[1])+'</span>'+('<a href="/demo-roles">Сменить роль →</a>' if not inner_nav else "")+'</div>'+body
         if request.path=="/" and not request.args.get("view") and archive and (not u or u["role"]=="buyer"):
             body=body.replace('<div class="bento">',flagship_board(u)+'<div class="bento">',1)
         html=original_layout(title,body,office,legacy)
@@ -890,15 +861,15 @@ def install(m):
                 html=html.replace('<a class="idtop" href="/id"','<a class="pet-theme-link" href="/appearance" aria-label="Оформление"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3c-.8-.9-.2-2.7 1.3-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/></svg><span>Цвет</span></a><a class="idtop" href="/id"',1)
         if new_white:
             html=html.replace("<html",'<html data-community-brand="white"',1)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=3.4.2"></head>',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=3.4.4"></head>',1)
         if unified:
             scope="planner" if planner and not habitat_panel else "home" if cw_body and not inner_nav else "section"
             html=html.replace("<html",'<html data-community-design="'+design+'" data-community-scope="'+scope+'"'+(' data-lg-habitat="'+habitat+'"' if habitat else ""),1)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-unified.css?v=3.4.3"></head>',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-unified.css?v=3.4.4"></head>',1)
             if inner_nav:
                 html=html.replace("<html",'<html data-lg-navigation="inner"',1)
             html=html.replace("<html",'<html data-lg-dock="unified"',1)
-            html=html.replace("</body>",nav_mobile("" if inner_nav else html)+"</body>",1)
+            html=html.replace("</body>",nav_mobile()+"</body>",1)
         return html
     m.layout=layout
     def navigation(u,office):
@@ -970,6 +941,7 @@ def install(m):
                     assert t,path
                     return t.group(1)
                 def switch(role):
+                    cl.get("/community-design/editorial",base_url=m.ORIGIN)
                     t=token("/demo-roles")
                     r=cl.post("/demo-roles",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":role,"csrf":t})
                     assert r.status_code==302,(role,r.status_code)
@@ -1125,7 +1097,7 @@ def install(m):
                         page=white_client.get(url,base_url=m.ORIGIN)
                         assert page.status_code==200,(design,url,page.status_code)
                         h=page.get_data(as_text=True)
-                        assert 'data-community-design="'+design+'"' in h and 'class="lg-sectionbar"' in h and "pet-community-unified.css?v=3.4.3" in h,(design,url)
+                        assert 'data-community-design="'+design+'"' in h and 'class="lg-sectionbar"' in h and "pet-community-unified.css?v=3.4.4" in h,(design,url)
                         assert 'class="lg-sectionnav"' not in h and 'class="lg-mobile-nav"' in h,(design,url)
                         assert 'class="lg-primary-nav"' in h,(design,url)
                     h=white_client.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
@@ -1243,7 +1215,7 @@ def install(m):
                         h=page.get_data(as_text=True)
                         assert page.status_code==200 and 'data-lg-habitat="'+tab+'"' in h,(design,tab)
                         assert 'data-community-scope="section"' in h and 'data-community-design="'+design+'"' in h,(design,tab)
-                        assert "/motion/pet-community-white.css?v=3.4.2" in h and "/motion/pet-community-unified.css?v=3.4.3" in h
+                        assert "/motion/pet-community-white.css?v=3.4.4" in h and "/motion/pet-community-unified.css?v=3.4.4" in h
                         assert "/motion/pet-motion.js" not in h and "/motion/lenis.min.js" not in h,(design,tab)
                         assert 'class="lg-primary-nav"' in h and 'class="lg-mobile-nav"' in h
                     h=cl.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
@@ -1300,7 +1272,15 @@ def install(m):
                             assert dock.count('data-lg-tab=')==5 and dock.count('aria-current="page"')==1,(role,design,url)
                             assert '<span>ID</span>' in dock and dock.count('stroke-width="1.7"')==5
                             assert 'data-lg-tab="home"' in dock and 'data-lg-tab="services"' in dock
-                print("PET DEMO SELFTEST PASS 3.4.3: unified outline mobile dock, notification bell and activity overview, direct ID and profile cabinets, role cabinets, content drafts and ownership, habitat tabs themed, planner isolated, unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                            assert 'data-lg-tab="home" href="/"' in dock and 'data-lg-tab="services" href="/community-hub/services"' in dock
+                            assert 'data-lg-tab="profile" href="/community-hub/profile"' in dock
+                            assert 'm3 10 9-7 9 7' in dock and '<rect x="3" y="3"' in dock
+                            assert 'data-lg-dock="unified"' in h
+                            if not url.startswith("/community-new/"):
+                                assert 'class="lg-sectionnav"' not in h
+                                strip=h.split('class="demo-strip"',1)[1].split('</div>',1)[0]
+                                assert 'Сменить роль' not in strip
+                print("PET DEMO SELFTEST PASS 3.4.4: unified outline mobile dock, notification bell and activity overview, direct ID and profile cabinets, role cabinets, content drafts and ownership, habitat tabs themed, planner isolated, unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()
