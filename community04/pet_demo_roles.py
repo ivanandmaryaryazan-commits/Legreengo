@@ -453,6 +453,7 @@ def install(m):
     @app.get("/appearance")
     def appearance():
         b='<div class="hero"><small>LEGREENGO · COLOR LAB</small><h1>13 вариантов оформления</h1><p>Выберите палитру и откройте настоящую главную страницу. Выбор сохраняется только в этом браузере; функции и данные остаются прежними.</p></div>'
+        b+='<section class="card"><h2>Living System · 5 новых палитр</h2><p>Та же структура страниц, только другие цвета. Переключение доступно и на самих страницах.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">'+''.join('<article style="padding:10px;border:1px solid #DADDE1;border-radius:6px;background:#fff;color:#242830"><b>'+m.s(v[0])+'</b><div style="display:flex;gap:3px;margin:8px 0">'+''.join('<span style="display:block;flex:1;height:24px;border:1px solid #ddd;background:'+color+'"></span>' for color in v[1:6])+'</div><a href="/living/palette/'+key+'">Применить →</a></article>' for key,v in LIVING_PALETTES.items())+'</div><p><a href="/living/palette/original">Вернуть исходную Living</a></p></section>'
         b+='<div class="pet-theme-current">Текущий вариант: <b data-pet-theme-current>Oat Forest · Tomato</b></div><div class="pet-theme-grid">'
         for key,name,c1,c2,c3,bg,fg,btn,btext,glow,desc in THEMES:
             ratio=key in FLAGSHIP_KEYS
@@ -502,6 +503,42 @@ def install(m):
         return html.replace("</body>",scripts+"</body>",1)
     styles="""<style>.pet-motion-toggle{display:block;width:100%;margin:12px 0 2px;background:#fff;color:#273e34;border:1px solid #d5e0d1;font-size:12px}.pet-motion-toggle[hidden]{display:none}.demotop{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;padding:7px 10px;border:1px solid #d5e0d1;background:#e8eee1;border-radius:10px;white-space:nowrap}.demo-role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.demo-role-card{background:white;border:1px solid #dce5d8;border-radius:16px;padding:14px;min-width:0}.demo-role-card.selected{border:2px solid #007c83;background:#edf5ee}.demo-role-head{display:flex;align-items:center;gap:9px}.demo-role-head h2{font-size:16px;margin:0 0 3px}.demo-login{font-size:12px;margin:12px 0;color:#526459;overflow-wrap:anywhere}.demo-role-card button{width:100%;margin:0}.demo-strip{background:#e8eee1;padding:8px 12px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:12px;margin-bottom:12px}.demo-strip a{font-weight:750;color:#007c83}.quickgrid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.demo-dashboard .sectionhead{margin:0 0 10px}.demo-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.demo-metrics a{background:#e8eee1;border:1px solid #dce5d8;border-radius:12px;padding:12px;min-width:0}.demo-metrics a:nth-child(2){background:#e8efeb}.demo-metrics a:nth-child(3){background:#f0e7d7}.demo-metrics a:nth-child(4){background:#dceceb}.demo-metrics strong{display:block;font-size:25px;margin-top:3px}.demo-task-head,.demo-task-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.demo-task-head{margin-bottom:10px}.demo-task-actions form{margin:0}.demo-task h2{margin-bottom:5px}.demo-task p{font-size:13px;color:#526459}.task-priority{border-radius:8px;padding:4px 8px;font-size:11px;background:#edf0e9}.task-priority.high{background:#f2dfd9;color:#7c4038}.task-priority.low{background:#e6ecef;color:#455f70}@media(max-width:760px){.demo-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.demo-metrics a{padding:9px}.demo-task-actions .btn,.demo-task-actions button{font-size:11px;padding:8px}}@media(max-width:760px){.demo-role-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.demo-role-card{padding:10px}.demo-role-head{align-items:flex-start;flex-direction:column;gap:5px}.demo-role-head h2{font-size:13px}.demo-login{font-size:10px}.demo-role-card button{font-size:11px;padding:9px 5px}.demotop{font-size:11px;padding:6px}.demo-strip{font-size:11px}.quickgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:330px){.demo-role-grid{grid-template-columns:1fr}}</style>"""
     # Living is the public product default. Explicit classic/theme URLs remain an archive.
+    # Living palettes: independent of the archived layouts and role permissions.
+    # paper, soft, decorative, accent, ink, readable accent, muted, line
+    LIVING_PALETTES={
+        "nordic":("Nordic","#F7F8F9","#E4EAF0","#9EB8CE","#537B9A","#253746","#456B89","#526879","#CFD9E2"),
+        "soft-modern":("Soft Modern","#FAF9F7","#EBE8F0","#B8B4D3","#777AA5","#303340","#62658F","#686879","#DCD8E5"),
+        "fresh-organic":("Fresh Organic","#F8FAF7","#E5EEE7","#A6CBB7","#478C77","#203D35","#347661","#4F6A5D","#D0DED5"),
+        "milk-ink":("Milk & Ink","#FCFBF8","#EAE7E1","#B9C9DD","#46678D","#242830","#46678D","#5D6673","#DADDE1"),
+        "social":("Contemporary Social","#F8F9FC","#E8EDF8","#A7BAF1","#5C78D1","#272E42","#4964B8","#59647F","#D5DFF0"),
+    }
+    def living_palette_key():
+        key=request.cookies.get("pet_living_palette","original")
+        return key if key in LIVING_PALETTES else "original"
+    @app.get("/living/palette/<key>")
+    def living_palette_choose(key):
+        if key!="original" and key not in LIVING_PALETTES:abort(404)
+        response=redirect("/living")
+        response.set_cookie("pet_living_palette",key,max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
+        return response
+    def living_palette_picker():
+        selected=living_palette_key()
+        options=[("original","Living · исходная")]+[(k,v[0]) for k,v in LIVING_PALETTES.items()]
+        return '<div class="lp-picker"><label for="lp-select">Цветовая тема</label><select id="lp-select" aria-label="Цветовая тема">'+''.join('<option value="'+k+'"'+(' selected' if selected==k else '')+'>'+m.s(name)+'</option>' for k,name in options)+'</select><span class="lp-dots" aria-hidden="true"><i></i><i></i><i></i></span><a href="/appearance">Все варианты ↗</a></div>'
+    def living_palette_assets():
+        css="""
+.lp-picker{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 14px;padding:8px 10px;border:1px solid var(--ls-line);background:var(--ls-surface);color:var(--ls-ink);border-radius:6px;font-size:12px}
+.lp-picker label{font-weight:650;white-space:nowrap}.lp-picker select{flex:1;min-width:120px;max-width:230px;min-height:40px;padding:6px 10px;border:1px solid var(--ls-line);border-radius:4px;background:var(--ls-surface);color:var(--ls-ink);font:inherit;font-size:16px}.lp-picker a{color:var(--ls-accent);white-space:nowrap}.lp-dots{display:flex;gap:4px}.lp-dots i{width:12px;height:12px;border-radius:50%;background:var(--ls-soft);border:1px solid var(--ls-line)}.lp-dots i:nth-child(2){background:var(--lp-decor,var(--ls-accent))}.lp-dots i:nth-child(3){background:var(--ls-ink)}
+@media(max-width:480px){.lp-picker{gap:6px;margin-bottom:10px;padding:6px 8px}.lp-picker select{max-width:none;min-width:0}.lp-picker .lp-dots{display:none}.lp-picker a{font-size:11px}}
+"""
+        for key,(name,paper,soft,decor,accent,ink,readable,muted,line) in LIVING_PALETTES.items():
+            scope='html[data-living-system][data-living-palette="'+key+'"]'
+            css+=scope+'{--ls-paper:'+paper+';--ls-ink:'+ink+';--ls-accent:'+readable+';--ls-muted:'+muted+';--ls-line:'+line+';--ls-surface:#FFFFFF;--ls-soft:'+soft+';--ls-on:#FFFFFF;--lp-decor:'+decor+';--lp-accent:'+accent+';--ink:var(--ls-ink);--paper:var(--ls-paper);--line:var(--ls-line);--sage:var(--ls-soft);--accent:var(--ls-accent);--muted:var(--ls-muted)}'
+            css+=scope+' .lo-root{--lo-paper:var(--ls-paper);--lo-ink:var(--ls-ink);--lo-accent:var(--ls-accent);--lo-muted:var(--ls-muted);--lo-line:var(--ls-line);--lo-surface:var(--ls-surface);--lo-soft:var(--ls-soft);--lo-on:var(--ls-on)}'
+            css+=scope+' .lo-identity h1 em{color:var(--lp-decor)}'+scope+' .lo-identity small,'+scope+' .lo-identity p,'+scope+' .lo-path small,'+scope+' .lo-path p,'+scope+' .lo-petfigure svg{color:var(--ls-soft)}'
+            css+=scope+' .lo-scene-art{background:var(--ls-soft)}'+scope+' .lo-swatches div:first-child{background:var(--ls-paper)!important;color:var(--ls-ink)!important}'+scope+' .lo-swatches div:nth-child(2){background:var(--ls-ink)!important;color:var(--ls-on)!important}'+scope+' .lo-swatches div:nth-child(3){background:var(--ls-accent)!important;color:var(--ls-on)!important}'
+        script="""<script>document.addEventListener("DOMContentLoaded",function(){var s=document.getElementById("lp-select");if(!s)return;s.addEventListener("change",function(){var k=s.value;document.cookie="pet_living_palette="+encodeURIComponent(k)+"; Path=/; Max-Age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"");document.documentElement.dataset.livingPalette=k;if(document.documentElement.dataset.livingSystem==="legacy")location.reload();});});</script>"""
+        return '<style id="living-palette-css">'+css+'</style>'+script
     def living_archive():
         return request.path=="/appearance" or request.path.startswith("/structure") or (request.path=="/" and ("classic" in request.args or "theme" in request.args))
     def living_planner():
@@ -518,6 +555,10 @@ def install(m):
         # constant stylesheet, preserving every attribute, script and sandbox flag.
         import html as html_lib
         css="/* Styling of the isolated original demo document; no script or storage changes. */\n:root{--ink:#203C32;--paper:#F3EEE3;--line:#C9CBBE;--sage:#E1E5D7;--accent:#B83C2A;--muted:#53685C;--bg:#F3EEE3;--surface:#FCF8F0;color-scheme:light}\nbody{background:#F3EEE3!important;color:#203C32;font-family:system-ui,-apple-system,\"Segoe UI\",sans-serif}\nh1,h2,h3{letter-spacing:-.025em;font-weight:600}h1{line-height:1.1}\n.card,.panel,.service,.tile,.box-card,.post,.profile-card,.dialog-card{background:#FCF8F0!important;border-color:#C9CBBE!important;border-radius:6px!important;box-shadow:none!important;color:#203C32}\ninput:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select{background:#FCF8F0;border-color:#C9CBBE;border-radius:4px;color:#203C32}\nbutton.primary,.btn.primary,.btn:not(.out):not(.secondary),button[type=submit]{background:#203C32;color:#FFF8EE;border-color:#203C32;border-radius:4px}\n.tag,.chip{background:#E1E5D7;color:#203C32;border-radius:3px}\n:focus-visible{outline:2px solid #B83C2A;outline-offset:3px}\n"
+        if living_palette_key() in LIVING_PALETTES:
+            _,paper,soft,decor,accent,ink,readable,muted,line=LIVING_PALETTES[living_palette_key()]
+            for old,new in (("#F3EEE3",paper),("#203C32",ink),("#C9CBBE",line),("#E1E5D7",soft),("#B83C2A",readable),("#53685C",muted),("#FCF8F0","#FFFFFF"),("#FFF8EE","#FFFFFF")):
+                css=css.replace(old,new)
         def update(match):
             doc=html_lib.unescape(match.group(3))
             if "</head>" not in doc.lower() or 'id="living-legacy-style"' in doc:return match.group(0)
@@ -536,6 +577,8 @@ def install(m):
         public_kind="planner" if planner else "legacy" if legacy or request.args.get("view") else "native"
         if not archive and not planner and not living_body:
             body=living_context(u)+body
+        if not archive and not planner:
+            body=living_palette_picker()+body
         if current:
             if request.path=="/" and not request.args.get("view") and archive:
                 body=demo_dashboard(u)+body
@@ -551,10 +594,13 @@ def install(m):
             role_style="pro" if u and u["role"]!="buyer" else "care" if u else "public"
             work=public_kind!="native" or role_style=="pro" or request.path.startswith(("/demo/","/cabinet","/workspace","/bookings","/id","/login"))
             attrs=' data-living-system="'+public_kind+'" data-living-role="'+role_style+'" data-living-scroll="'+("native" if work else "flow")+'"'
+            attrs+=' data-living-palette="'+living_palette_key()+'"'
             html=html.replace("<html","<html"+attrs,1)
             html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-living-global.css"></head>',1)
             if public_kind=="legacy":
                 html=living_legacy_style(html)
+            if not planner:
+                html=html.replace("</head>",living_palette_assets()+"</head>",1)
         html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 1.1.0</small>",1)
         html=html.replace('<a class="idtop" href="/id"', '<a class="demotop" href="/demo-roles">'+("Сменить роль" if current else "Демо")+'</a><a class="idtop" href="/id"',1)
         if motion_page(legacy):
