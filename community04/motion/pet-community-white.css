@@ -251,3 +251,19 @@ html[data-community-brand="white"] .ed-roles .ed-role-active form button{backgro
 .cw-compare nav>a[aria-current="page"]{background:#fff;color:#00858c;box-shadow:0 1px 5px #1c444513}
 @media(max-width:700px){.cw-compare{justify-content:space-between;margin-bottom:10px;gap:5px}.cw-compare-label{font-size:10px}.cw-compare nav>a{font-size:11px;padding:8px 11px}.ed-hero-actions{column-gap:11px;row-gap:7px}.ed-community-social img{width:77px;height:30px;flex-basis:77px}.ed-community-social .ed-community-count{font-size:11px}}
 @media(max-width:340px){.cw-compare{align-items:flex-start;flex-direction:column}.cw-compare nav{width:auto}.ed-community-social{gap:6px}}
+
+/* 3.4.2 — retain all four original actions and add the notification bell. */
+.cw-top .cw-notifications{flex:0 0 32px;width:32px;position:relative}
+.cw-top .cw-notifications:focus-visible{outline:2px solid #00858c;outline-offset:2px;border-radius:10px}
+@media(max-width:540px){
+html[data-community-brand="white"] .cw-top{grid-template-columns:minmax(0,1fr) repeat(5,32px);column-gap:4px}
+html[data-community-brand="white"] .cw-top .cw-brand{font-size:clamp(19px,6.1vw,27px);min-width:0}
+html[data-community-brand="white"] .cw-top .cw-menu{grid-column:6;grid-row:1}
+html[data-community-brand="white"] .cw-top .cw-notifications{grid-column:5;grid-row:1}
+}
+@media(max-width:360px){
+html[data-community-brand="white"] .cw-top{grid-template-columns:minmax(0,1fr) repeat(5,28px);column-gap:3px}
+html[data-community-brand="white"] .cw-top .cw-topicon,html[data-community-brand="white"] .cw-top .cw-menu summary{width:28px;min-width:28px}
+html[data-community-brand="white"] .cw-top .cw-topicon svg{width:20px;height:20px}
+html[data-community-brand="white"] .cw-top .cw-brand{font-size:clamp(18px,5.9vw,22px)}
+}
