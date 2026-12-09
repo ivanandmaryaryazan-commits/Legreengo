@@ -1,5 +1,6 @@
 """White/Turquoise community: three actual compositions over existing services."""
-from flask import request, redirect, abort, make_response
+from flask import request, redirect, abort, make_response, Response
+from pet_white_media import MEDIA
 import time
 
 MODES={"feed":"Лента","world":"Мой мир","journal":"Мозаика"}
@@ -8,6 +9,10 @@ FILTERS={"all":"Все","owners":"Владельцы","experts":"Специал�
 def install(m,demo_path,task_counts,enter):
     app=m.app
     esc=m.s
+    @app.get("/community-art/<name>")
+    def community_art(name):
+        if name not in MEDIA:abort(404)
+        return Response(MEDIA[name],mimetype="image/webp",headers={"Cache-Control":"public, max-age=86400"})
     def a(url,label,cls="",ico=None):
         return '<a class="'+cls+'" href="'+esc(url)+'">'+(m.icon(ico) if ico else '')+'<span>'+esc(label)+'</span></a>'
     def title(t,url="",label="Все →",ico=None):
@@ -90,7 +95,7 @@ def install(m,demo_path,task_counts,enter):
         actions=a(publish,"Создать запись","cw-btn","CREATOR")
         actions+=a(role[3],role[2],"cw-quick","USER") if role else a("/my-home?tab=pets","Мой питомец","cw-quick","PET")
         actions+=a("/?view=events","События","cw-quick","EVENT")+a("/structure/signal","Найти друзей","cw-quick","CLUB")
-        return '<section class="cw-hero cw-world-hero"><div class="cw-hero-copy"><h1>'+heading+'</h1><p>'+esc(desc)+'</p></div><img class="cw-hero-photo" src="/editorial-photo" alt="Изделие LEGREENGO"><div class="cw-world-actions">'+actions+'</div></section>'
+        return '<section class="cw-hero cw-world-hero"><div class="cw-hero-copy"><h1>'+heading+'</h1><p>'+esc(desc)+'</p></div><img class="cw-hero-photo" src="/community-art/hero" alt="Иллюстрация LEGREENGO: хомяк в деревянном домике"><div class="cw-world-actions">'+actions+'</div></section>'
     def world_linklist(items):
         return '<div class="cw-world-list">'+''.join(a(url,label,"cw-world-listitem",ico) for url,label,ico in items)+'</div>'
     def small_module(t,desc,ico,content,cls=""):
@@ -99,7 +104,7 @@ def install(m,demo_path,task_counts,enter):
         role=role_label(u)
         b='<div class="cw-grid cw-world-grid"><div class="cw-span8">'+world_hero(u)+'</div><div class="cw-span4">'+profile_card(u)+'</div>'
         b+='<section class="cw-card cw-span6 cw-world-feed">'+title("Лента клуба","/community-new/feed","Перейти в ленту →")+'<p>Свежие записи от участников сообщества</p><div class="cw-post-grid">'+posts(u,"world",2,compact=True)+'</div></section>'
-        b+='<section class="cw-card cw-span6 cw-world-habitat"><div><h2>Подобрать домик /<br>3D-пространство</h2><p>Соберите пространство для питомца в интерактивном 3D-конструкторе.</p>'+a("/my-home","Открыть 3D →","cw-btn")+'</div><div class="cw-habitat-art"><img src="/editorial-photo" alt="Иллюстрация изделия LEGREENGO"><span class="cw-habitat-caption">3D-конструктор</span></div></section>'
+        b+='<section class="cw-card cw-span6 cw-world-habitat"><div><h2>Подобрать домик /<br>3D-пространство</h2><p>Соберите пространство для питомца в интерактивном 3D-конструкторе.</p>'+a("/my-home","Открыть 3D →","cw-btn")+'</div><div class="cw-habitat-art"><img src="/community-art/habitat" alt="Иллюстрация комплекса с колесом и домиком"><span class="cw-habitat-caption">3D-конструктор</span></div></section>'
         if role:
             heading,desc,action,url,ico=role
             b+=small_module(action,"Ваши рабочие инструменты.",ico,world_linklist([(url,action,ico),("/cabinet","Рабочий кабинет","USER")]))
