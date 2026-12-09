@@ -755,6 +755,9 @@ def install(m):
                 assert other.get("/structure",base_url=m.ORIGIN).status_code==200
                 for shell in ("discover","care","pro","system"):
                     assert other.get("/living/"+shell,base_url=m.ORIGIN).status_code==200
+                for shell in ("discover","care","pro"):
+                    air=other.get("/air/"+shell,base_url=m.ORIGIN)
+                    assert air.status_code==200 and 'class="air-root"' in air.get_data(as_text=True),shell
                 assert other.get("/motion/pet-living.css",base_url=m.ORIGIN).mimetype=="text/css"
                 assert "Найти врача" in other.get("/living/discover?intent=help",base_url=m.ORIGIN).get_data(as_text=True)
                 assert other.post("/living/task/1",base_url=m.ORIGIN,data={"shell":"care","status":"done"}).status_code==403
@@ -763,6 +766,7 @@ def install(m):
                 switch("buyer")
                 assert "Персик" in cl.get("/structure/life",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "Персик" in cl.get("/living/care",base_url=m.ORIGIN).get_data(as_text=True)
+                assert "Персик" in cl.get("/air/care",base_url=m.ORIGIN).get_data(as_text=True)
                 t=token("/living/care")
                 assert cl.post("/living/task/1",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"shell":"care","status":"done"}).status_code==302
                 assert "Проверочная публикация 082" in cl.get("/structure/club",base_url=m.ORIGIN).get_data(as_text=True)
@@ -777,6 +781,7 @@ def install(m):
                 assert "Открыть 3D" in cl.get("/structure/workshop",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "Расписание" in cl.get("/structure/studio",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "Расписание" in cl.get("/living/pro",base_url=m.ORIGIN).get_data(as_text=True)
+                assert "Расписание" in cl.get("/air/pro",base_url=m.ORIGIN).get_data(as_text=True)
                 t=token("/living/pro")
                 assert cl.post("/living/task/1",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"shell":"pro","status":"open"}).status_code==404
                 assert cl.get("/structure/journal?edition=expert",base_url=m.ORIGIN).status_code==200
