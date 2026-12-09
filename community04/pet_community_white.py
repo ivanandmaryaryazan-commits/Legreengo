@@ -153,6 +153,9 @@ def install(m,demo_path,task_counts,enter):
         menu_items+= [("CLUB","Сообщество 3.0","/community-new/editorial"),("GRID","Мой мир","/community-new/world"),("EDU","Мозаика","/community-new/journal"),("GRID","Living","/community-new/legacy"),("GRID","Air","/air"),("GRID","Архив тем","/appearance")]
         menu='<details class="cw-menu"><summary aria-label="Все разделы">☰</summary><nav class="cw-menu-panel" aria-label="Все разделы">'+''.join(a(url,t,"",ico) for ico,t,url in menu_items)+'</nav></details>'
         body='<div class="cw-root" data-living="'+shell+'" data-cw-mode="'+mode+'"><div class="cw-top"><a class="cw-brand" href="/">Legreengo</a>'+nav+search+a("/bookings","Записи","cw-topicon","EVENT")+a("/structure/signal","Сообщения","cw-topicon","CHAT")+a("/id","Профиль","cw-topicon","USER")+menu+'</div>'+comparison+{"editorial":editorial,"feed":feed,"world":world,"journal":journal}[mode](u)+'<footer class="cw-foot"><div><span>LEGREENGO COMMUNITY</span>'+a("/demo-roles","Сменить роль →")+a("/appearance","Архив тем →")+'</div>'+switch+'</footer></div>'
+        if mode in ("feed","journal"):
+            # Inner sections use the shared resource header and navigation, not a second homepage shell.
+            body='<div class="cw-root" data-living="'+shell+'" data-cw-mode="'+mode+'">'+{"feed":feed,"journal":journal}[mode](u)+'</div>'
         html=m.layout("Legreengo Community · "+MODES[mode],body)
         if not remember:return html
         response=make_response(html)
