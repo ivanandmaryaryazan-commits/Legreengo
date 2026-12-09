@@ -513,7 +513,8 @@ def install(m):
         "social":("Contemporary Social","#F8F9FC","#E8EDF8","#A7BAF1","#5C78D1","#272E42","#4964B8","#59647F","#D5DFF0"),
     }
     def living_palette_key():
-        key=request.cookies.get("pet_living_palette","original")
+        from flask import has_request_context
+        key=request.cookies.get("pet_living_palette","original") if has_request_context() else "original"
         return key if key in LIVING_PALETTES else "original"
     @app.get("/living/palette/<key>")
     def living_palette_choose(key):
