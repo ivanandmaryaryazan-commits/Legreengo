@@ -44,14 +44,14 @@ def install(m,demo_path,task_counts,enter):
         return b or '<p class="cw-empty">В этой подборке пока нет публикаций.</p>'
     def composer(u,mode):
         if demo(u):
-            return '<section class="cw-card cw-compose">'+m.form("/structure/publish",'<input type="hidden" name="return_layout" value="'+mode+'">'+m.area("Поделиться историей, вопросом или советом","body"),"Опубликовать")+'</section>'
-        return '<section class="cw-card cw-compose"><span class="cw-avatar">'+m.icon("USER")+'</span><span>Поделиться историей, вопросом или советом…</span>'+a("/feed" if u else "/demo-roles","Создать запись","cw-btn")+'</section>'
+            return '<section class="cw-card cw-compose" id="cw-compose">'+m.form("/structure/publish",'<input type="hidden" name="return_layout" value="'+mode+'">'+m.area("Поделиться историей, вопросом или советом","body"),"Опубликовать")+'</section>'
+        return '<section class="cw-card cw-compose" id="cw-compose"><span class="cw-avatar">'+m.icon("USER")+'</span><span>Поделиться историей, вопросом или советом…</span>'+a("/feed" if u else "/demo-roles","Создать запись","cw-btn")+'</section>'
     def pet(u):
         pets=[]
         if u:
             with m.db() as c:pets=c.execute("SELECT id,name,animal,birth FROM pets WHERE uid=? ORDER BY id",(u["id"],)).fetchall()
         p=pets[0] if pets else None
-        return '<section class="cw-card cw-pet">'+title("Pet ID","/my-home?tab=pets","Открыть →","PET")+'<p>Паспорт вашего питомца в сообществе</p><div class="cw-pet-inner"><span class="cw-pet-avatar">'+m.icon("PET")+'</span><div><h3>'+esc(p["name"] if p else "Мой питомец")+'</h3><p>'+esc(p["animal"] if p else "Добавьте своего маленького друга")+'</p></div></div><div class="cw-pet-actions">'+a("/workspace?section=care","Дневник","cw-pill","CARE")+a("/bookings","Записи","cw-pill","EVENT")+'</div>'+a("/my-home?tab=pets","Открыть кабинет →","cw-outline")+'</section>'
+        return '<section class="cw-card cw-pet">'+title("Pet ID","/my-home?tab=pets","→")+'<p>Паспорт вашего питомца в сообществе</p><div class="cw-pet-inner"><span class="cw-pet-avatar">'+m.icon("PET")+'</span><div><h3>'+esc(p["name"] if p else "Мой питомец")+'</h3><p>'+esc(p["animal"] if p else "Добавьте своего маленького друга")+'</p></div></div><div class="cw-pet-actions">'+a("/workspace?section=care","Дневник","cw-pill","CARE")+a("/bookings","Записи","cw-pill","EVENT")+'</div>'+a("/my-home?tab=pets","Открыть кабинет →","cw-outline")+'</section>'
     def topics(mode):
         return '<div class="cw-topics"><b>Разделы:</b>'+''.join(a(url,t,"cw-pill",ico) for t,url,ico in [("Уход","/living/care","CARE"),("Обустройство","/my-home","SPACE"),("Питание","/?view=academy","EDU"),("Здоровье","/catalog?role=doctor","VET"),("Общение","/structure/club","CHAT"),("События","/?view=events","EVENT")])+'</div>'
     def side():
@@ -62,12 +62,54 @@ def install(m,demo_path,task_counts,enter):
         b='<div class="cw-feed-layout"><div class="cw-feed-main">'+hero(u,"feed")+composer(u,"feed")
         b+='<section class="cw-card cw-highlight"><img src="/editorial-photo" alt="Иллюстрация LEGREENGO"><div><small>ПРОСТРАНСТВО ДЛЯ ЖИЗНИ</small><h2>Как создать уютный дом питомца</h2><p>Идеи обустройства и опыт сообщества.</p>'+a("/structure/journal","Открыть журнал →","cw-text")+'</div></section><div class="cw-filter">'+''.join('<a href="/community-new/feed?filter='+k+'" class="cw-pill"'+(' aria-current="true"' if k==f else '')+'>'+v+'</a>' for k,v in FILTERS.items())+'</div>'+posts(u,"feed",8,f)+'</div>'+side()+'</div>'
         return b
+    ROLE_HOME={
+        "doctor":("Кабинет специалиста","Приём и консультации","Мои записи","/bookings","VET"),
+        "clinic":("Кабинет клиники","Пациенты и команда","Записи на приём","/bookings","CLINIC"),
+        "breeder":("Мой питомник","Питомцы и родословные","Мои питомцы","/my-home?tab=pets","PET"),
+        "ambassador":("Кабинет автора","Истории и кампании","Мои публикации","/feed","CREATOR"),
+        "store":("Кабинет партнёра","Ассортимент и клиенты","Мой каталог","/?view=directory","SHOP"),
+        "organizer":("Кабинет организатора","События и участники","Мероприятия","/?view=events","EVENT"),
+    }
+    def role_label(u):
+        return ROLE_HOME.get(u["role"]) if u else None
+    def profile_card(u):
+        role=role_label(u)
+        if not role:return pet(u)
+        heading,desc,action,url,ico=role
+        counts=task_counts(u["id"]) if demo(u) else None
+        name=u["name"] if "name" in u.keys() else heading
+        b='<section class="cw-card cw-pet cw-role-card">'+title(heading,"/cabinet","→",ico)+'<p>'+esc(desc)+'</p><div class="cw-pet-inner"><span class="cw-pet-avatar">'+m.icon(ico)+'</span><div><h3>'+esc(name)+'</h3><p>'+esc(desc)+'</p></div></div>'
+        if counts:
+            b+='<div class="cw-role-counts">'+a("/demo/tasks?filter=today","Сегодня: "+str(counts["today"]),"cw-pill")+a("/demo/tasks","Дела: "+str(counts["open"]),"cw-pill")+'</div>'
+        return b+a("/cabinet","Открыть кабинет →","cw-outline")+'</section>'
+    def world_hero(u):
+        role=role_label(u)
+        heading=role[0] if role else "Мой мир<br>питомцев"
+        desc=role[1]+". Общайтесь с сообществом, управляйте своей работой и делитесь опытом." if role else "Сообщество заботливых хозяев. Делитесь историями, получайте советы, участвуйте в событиях и находите вдохновение."
+        publish="/community-new/feed#cw-compose" if demo(u) else "/feed" if u else "/demo-roles"
+        actions=a(publish,"Создать запись","cw-btn","CREATOR")
+        actions+=a(role[3],role[2],"cw-quick","USER") if role else a("/my-home?tab=pets","Мой питомец","cw-quick","PET")
+        actions+=a("/?view=events","События","cw-quick","EVENT")+a("/structure/signal","Найти друзей","cw-quick","CLUB")
+        return '<section class="cw-hero cw-world-hero"><div class="cw-hero-copy"><h1>'+heading+'</h1><p>'+esc(desc)+'</p></div><img class="cw-hero-photo" src="/editorial-photo" alt="Изделие LEGREENGO"><div class="cw-world-actions">'+actions+'</div></section>'
+    def world_linklist(items):
+        return '<div class="cw-world-list">'+''.join(a(url,label,"cw-world-listitem",ico) for url,label,ico in items)+'</div>'
+    def small_module(t,desc,ico,content,cls=""):
+        return '<section class="cw-card cw-span3 cw-small '+cls+'"><div class="cw-module-heading"><span class="cw-icon">'+m.icon(ico)+'</span><div><h2>'+esc(t)+'</h2><p>'+esc(desc)+'</p></div></div>'+content+'</section>'
     def world(u):
-        b='<div class="cw-grid"><div class="cw-span8">'+hero(u,"world")+'</div><div class="cw-span4">'+pet(u)+'</div><section class="cw-card cw-span6">'+title("Лента клуба","/community-new/feed","Перейти в ленту →","CLUB")+'<p>Свежие записи участников сообщества</p><div class="cw-post-grid">'+posts(u,"world",2,compact=True)+'</div></section>'+card("Подобрать домик / 3D-пространство","Соберите пространство для питомца в интерактивном конструкторе.","/my-home","SPACE","cw-span6 cw-habitat",True,"Открыть 3D →")
-        b+=card("Записи к ветеринару","Консультации и записи на приём.","/bookings","VET","cw-span3")+card("События недели","Встречи, эфиры и активности.","/?view=events","EVENT","cw-span3")+card("Полезные статьи","Журнал и материалы об уходе.","/structure/journal","EDU","cw-span3")+card("Товары для питомца","Домики, колёса и модули.","/?view=directory","SHOP","cw-span3",True)
-        if demo(u) and u["role"]!="buyer":
-            counts=task_counts(u["id"])
-            b+='<section class="cw-card cw-span12">'+title("Рабочий кабинет","/cabinet","Открыть →","USER")+'<div class="cw-metrics">'+''.join(a("/demo/tasks" if k!="posts" else "/demo/publications",label+": "+str(counts[k]),"cw-pill") for label,k in [("Сегодня","today"),("Открытые дела","open"),("Публикации","posts")])+'</div></section>'
+        role=role_label(u)
+        b='<div class="cw-grid cw-world-grid"><div class="cw-span8">'+world_hero(u)+'</div><div class="cw-span4">'+profile_card(u)+'</div>'
+        b+='<section class="cw-card cw-span6 cw-world-feed">'+title("Лента клуба","/community-new/feed","Перейти в ленту →")+'<p>Свежие записи от участников сообщества</p><div class="cw-post-grid">'+posts(u,"world",2,compact=True)+'</div></section>'
+        b+='<section class="cw-card cw-span6 cw-world-habitat"><div><h2>Подобрать домик /<br>3D-пространство</h2><p>Соберите пространство для питомца в интерактивном 3D-конструкторе.</p>'+a("/my-home","Открыть 3D →","cw-btn")+'</div><div class="cw-habitat-art"><img src="/editorial-photo" alt="Иллюстрация изделия LEGREENGO"><span class="cw-habitat-caption">3D-конструктор</span></div></section>'
+        if role:
+            heading,desc,action,url,ico=role
+            b+=small_module(action,"Ваши рабочие инструменты.",ico,world_linklist([(url,action,ico),("/cabinet","Рабочий кабинет","USER")]))
+        else:
+            b+=small_module("Записи к ветеринару","Онлайн-запись и консультации.","VET",world_linklist([("/bookings","Мои записи","EVENT"),("/catalog?role=doctor","Найти специалиста","VET")]))
+        b+=small_module("События недели","Встречи, эфиры и активности.","EVENT",world_linklist([("/?view=events","Календарь мероприятий","EVENT"),("/structure/club?filter=events","Обсуждения событий","CHAT")]))
+        b+=small_module("Полезные статьи","Советы по уходу и обустройству.","EDU",world_linklist([("/?view=academy","Академия","EDU"),("/structure/journal?edition=expert","Советы специалистов","VET")]))
+        b+=small_module("Товары для вашего питомца","Домики, колёса, модули.","SHOP",'<div class="cw-market-art"><img src="/editorial-photo" alt="Изделие LEGREENGO" loading="lazy">'+a("/?view=directory","В каталог →","cw-btn")+'</div>',"cw-small-market")
+        if role:
+            b+='<section class="cw-card cw-span12 cw-role-tools">'+title("Ваши инструменты","/cabinet","Все инструменты →")+'<div class="cw-role-grid">'+''.join(a(url,t,"cw-tool",ico) for ico,t,url in m.QUICK[u["role"]])+'</div></section>'
         return b+'</div>'
     def journal(u):
         b=hero(u,"journal")+topics("journal")+'<div class="cw-mosaic"><div class="cw-mosaic-col">'+card("Истории владельцев","Реальный опыт и будни с питомцами.","/structure/club?filter=owners","CLUB","cw-tall",True,"Читать истории →")+card("Мероприятия","Встречи, эфиры и активности.","/?view=events","EVENT")+'</div><div class="cw-mosaic-col">'+card("Рекомендации специалистов","Советы ветеринаров и материалы по уходу.","/structure/journal?edition=expert","VET","cw-expert",False,"Посмотреть советы →")+'<section class="cw-card">'+title("Клубные обсуждения","/community-new/feed","Все →","CHAT")+posts(u,"journal",3,compact=True)+'</section></div><div class="cw-mosaic-col"><section class="cw-card">'+title("Журнал","/structure/journal","Читать →","EDU")+'<p>Статьи, гиды и вдохновляющие идеи</p><div class="cw-linklist">'+a("/?view=academy","Академия и уход","cw-listlink","EDU")+a("/my-home","Обустройство жилища","cw-listlink","SPACE")+a("/structure/journal?edition=expert","Материалы экспертов","cw-listlink","VET")+'</div></section>'+card("Новинки LEGREENGO","Идеи для комфортной жизни питомца.","/?view=directory","SHOP","cw-market",True,"В каталог →")+'</div><div class="cw-mosaic-col">'+pet(u)+card("Найти единомышленников","Общайтесь и делитесь опытом.","/structure/signal","CHAT")+'</div></div>'
@@ -77,19 +119,19 @@ def install(m,demo_path,task_counts,enter):
         u=m.fetchuser()
         shell="care" if u and u["role"]=="buyer" else "pro" if u else "discover"
         switch='<nav class="cw-switch" aria-label="Структура главной">'+''.join('<a href="/community-new/'+k+'"'+(' aria-current="page"' if k==mode else '')+'>'+esc(v)+'</a>' for k,v in MODES.items())+'<a href="/community-new/legacy">Living</a><a href="/air">Air</a></nav>'
-        nav='<nav class="cw-nav">'+''.join(a(url,t,"cw-navitem",ico) for t,url,ico in [("Сообщество","/community-new/feed","CLUB"),("Питомцы","/my-home?tab=pets","PET"),("Врачи","/catalog?role=doctor","VET"),("События","/?view=events","EVENT"),("Журнал","/structure/journal","EDU"),("Диалоги","/structure/signal","CHAT")])+'</nav>'
+        nav='<nav class="cw-nav" aria-label="Основная навигация">'+''.join(a(url,t,"cw-navitem"+(" cw-nav-current" if k==mode else ""),ico) for k,t,url,ico in [("world","Сообщество","/community-new/world","GRID"),("feed","Лента","/community-new/feed","CLUB"),("pet","Питомцы","/my-home?tab=pets","PET"),("events","События","/?view=events","EVENT"),("journal","Статьи","/community-new/journal","EDU")])+'</nav>'
         search='<form class="cw-search" action="/structure/atlas" method="get"><input name="q" placeholder="Поиск по сообществу…" aria-label="Поиск по разделам"><button type="submit" aria-label="Найти">↗</button></form>'
-        body='<div class="cw-root" data-living="'+shell+'" data-cw-mode="'+mode+'"><div class="cw-top"><a class="cw-brand" href="/community-new/feed">Legreengo<span> community</span></a>'+search+a("/id","Профиль","cw-profile","USER")+'</div>'+switch+nav+{"feed":feed,"world":world,"journal":journal}[mode](u)+'<footer class="cw-foot"><span>LEGREENGO COMMUNITY / WHITE</span>'+a("/demo-roles","Сменить роль →")+a("/appearance","Архив тем →")+'</footer></div>'
+        body='<div class="cw-root" data-living="'+shell+'" data-cw-mode="'+mode+'"><div class="cw-top"><a class="cw-brand" href="/community-new/world">Legreengo</a>'+nav+search+a("/bookings","Записи","cw-topicon","EVENT")+a("/structure/signal","Сообщения","cw-topicon","CHAT")+a("/id","Профиль","cw-topicon","USER")+'</div>'+{"feed":feed,"world":world,"journal":journal}[mode](u)+'<footer class="cw-foot"><div><span>LEGREENGO COMMUNITY</span>'+a("/demo-roles","Сменить роль →")+a("/appearance","Архив тем →")+'</div>'+switch+'</footer></div>'
         html=m.layout("Legreengo Community · "+MODES[mode],body)
         if not remember:return html
         response=make_response(html)
-        response.set_cookie("pet_community_layout",mode,max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
+        response.set_cookie("pet_community_layout_v2",mode,max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
         return response
     @app.get("/community-new/<mode>")
     def white_page(mode):
         if mode=="legacy":
             response=redirect("/living")
-            response.set_cookie("pet_community_layout","legacy",max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
+            response.set_cookie("pet_community_layout_v2","legacy",max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
             return response
         return render(mode,True)
     return render
