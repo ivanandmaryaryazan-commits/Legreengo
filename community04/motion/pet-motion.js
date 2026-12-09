@@ -23,7 +23,7 @@
     G.ticker.lagSmoothing(500,33);
   };
   const startLenis = () => {
-    if (typeof window.Lenis !== "function" || document.querySelector('[data-living="pro"]')) return;
+    if (typeof window.Lenis !== "function" || document.querySelector('[data-living="pro"]') || document.documentElement.dataset.livingScroll === "native") return;
     try {
       lenis = new window.Lenis({autoRaf:false, smoothWheel:true, syncTouch:false, lerp:0.11, wheelMultiplier:0.9, infinite:false, anchors:false,
         prevent: node => node instanceof Element && node.matches("#site-nav,textarea,input,select,dialog,[role=dialog],[data-lenis-prevent],.modal,.scrollable,iframe")});

@@ -1,0 +1,70 @@
+/* Living System 1.1 — shared product shell, scoped to native public pages.
+   Archive studies, office and planner working surface are deliberately isolated. */
+html[data-living-system]{color-scheme:light;--ls-paper:#F3EEE3;--ls-ink:#203C32;--ls-accent:#B83C2A;--ls-muted:#53685C;--ls-line:#C9CBBE;--ls-surface:#FCF8F0;--ls-soft:#E1E5D7;--ls-on:#FFF8EE;--ls-radius:6px;--ls-space:4px}
+html[data-living-system="native"],html[data-living-system="legacy"]{--ink:var(--ls-ink);--paper:var(--ls-paper);--line:var(--ls-line);--sage:var(--ls-soft);--accent:var(--ls-accent);--muted:var(--ls-muted)}
+html[data-living-role="pro"]{--ls-paper:#F0F2EE;--ls-surface:#FFFFFF;--ls-line:#CBD4CE;--ls-soft:#E1E8E2}
+html[data-living-system] body.public-body{background:var(--ls-paper);color:var(--ls-ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5}
+html[data-living-system] body.public-body header,html[data-living-system] body.public-body #site-nav,html[data-living-system] body.public-body .sidebar,html[data-living-system] body.public-body .bottomnav{background:var(--ls-paper);color:var(--ls-ink);border-color:var(--ls-line);box-shadow:none}
+html[data-living-system] body.public-body header b em{color:var(--ls-accent)}
+html[data-living-system] body.public-body header a,html[data-living-system] body.public-body #site-nav a,html[data-living-system] body.public-body .bottomnav a{color:var(--ls-ink)}
+html[data-living-system] .idtop,html[data-living-system] .demotop,html[data-living-system] .idcard,html[data-living-system] .demo-strip{background:var(--ls-soft);border-color:var(--ls-line);border-radius:var(--ls-radius);box-shadow:none;color:var(--ls-ink)}
+html[data-living-system] .demo-strip{border-left:2px solid var(--ls-accent);margin-bottom:16px}
+html[data-living-system] .demo-strip a{color:var(--ls-accent);font-weight:650}
+html[data-living-system] .navcaption,html[data-living-system] .sideuser small{font-size:11px;color:var(--ls-muted);letter-spacing:.025em}
+html[data-living-system] .navitem,html[data-living-system] .sidegroup>summary,html[data-living-system] .allgroup>summary{border-radius:4px;box-shadow:none}
+html[data-living-system] .navitem.current,html[data-living-system] .sidegroup a.current{background:var(--ls-soft);color:var(--ls-ink);box-shadow:inset 3px 0 var(--ls-accent)}
+html[data-living-system] .navitem:hover,html[data-living-system] .sidegroup>summary,html[data-living-system] .allgroup>summary{background:var(--ls-soft)}
+html[data-living-system] .navitem .navico{background:transparent!important;color:var(--ls-ink)}
+html[data-living-system] .navitem svg,html[data-living-system] .bottomnav svg{stroke-width:1.55}
+html[data-living-system] .bottomnav .current{background:var(--ls-ink);color:var(--ls-on)!important;border-radius:4px}
+html[data-living-system] .bottomnav .current svg{color:var(--ls-on);stroke:currentColor}
+html[data-living-system] .menu-toggle{background:var(--ls-ink);color:var(--ls-on);border-color:var(--ls-ink);border-radius:4px}
+html[data-living-system] .pet-motion-toggle{background:var(--ls-surface);color:var(--ls-ink);border-color:var(--ls-line);border-radius:4px}
+html[data-living-system="native"] body.public-body main{color:var(--ls-ink);min-width:0}
+html[data-living-system="native"] main h1:not(.lo-root h1){font-size:clamp(30px,4.4vw,54px);font-weight:620;letter-spacing:-.05em;line-height:1.06;overflow-wrap:anywhere}
+html[data-living-system="native"] main h2:not(.lo-root h2){font-weight:600;letter-spacing:-.025em;line-height:1.2}
+html[data-living-system="native"] main h3:not(.lo-root h3){font-weight:550;letter-spacing:-.015em}
+html[data-living-system="native"] main .hero:not(#hero),html[data-living-system="native"] main .welcome{background:transparent;border:0;border-bottom:1px solid var(--ls-ink);border-radius:0;box-shadow:none;color:var(--ls-ink);padding:16px 0 24px;margin:12px 0 20px}
+html[data-living-system="native"] main .hero:not(#hero) p,html[data-living-system="native"] main .welcome p{color:var(--ls-muted);max-width:65ch}
+html[data-living-system="native"] main .card,html[data-living-system="native"] main .service,html[data-living-system="native"] main .home-club,html[data-living-system="native"] main .demo-role-card,html[data-living-system="native"] main .searchbar{background:var(--ls-surface);border:1px solid var(--ls-line);border-radius:var(--ls-radius);box-shadow:none;color:var(--ls-ink)}
+html[data-living-system="native"] main .card{padding:16px}
+html[data-living-system="native"] main .sectionhead,html[data-living-system="native"] main .sect{border-bottom:1px solid var(--ls-ink);padding-bottom:10px}
+html[data-living-system="native"] main .service .service-icon,html[data-living-system="native"] main .shortcutrow .service-icon,html[data-living-system="native"] main .demo-role-head .service-icon{background:var(--ls-soft)!important;color:var(--ls-ink);border-radius:4px}
+html[data-living-system="native"] main .service:hover{background:var(--ls-soft)}
+html[data-living-system="native"] main .quickgrid,html[data-living-system="native"] main .servicegrid{gap:0;border-top:1px solid var(--ls-line);border-left:1px solid var(--ls-line)}
+html[data-living-system="native"] main .quickgrid>a,html[data-living-system="native"] main .servicegrid>a{min-width:0;background:var(--ls-surface);border:0;border-right:1px solid var(--ls-line);border-bottom:1px solid var(--ls-line);border-radius:0;box-shadow:none;padding:14px;color:var(--ls-ink)}
+html[data-living-system="native"] main .quickgrid>a:hover,html[data-living-system="native"] main .servicegrid>a:hover{background:var(--ls-soft)}
+html[data-living-system="native"] main .idrole,html[data-living-system="native"] main .metric{background:var(--ls-surface);border-color:var(--ls-line);border-radius:4px;box-shadow:none}
+html[data-living-system="native"] main .demo-dashboard{padding:0;background:transparent;border:0;box-shadow:none}
+html[data-living-system="native"] main .demo-metrics{gap:0;border-block:1px solid var(--ls-ink)}
+html[data-living-system="native"] main .demo-metrics a{background:var(--ls-surface);border:0;border-right:1px solid var(--ls-line);border-radius:0;color:var(--ls-ink);padding:14px}
+html[data-living-system="native"] main .demo-metrics a:first-child{background:var(--ls-ink);color:var(--ls-on)}
+html[data-living-system="native"] main .demo-metrics a:first-child small{color:var(--ls-on)}
+html[data-living-system="native"] main .demo-metrics strong{font-weight:550;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+html[data-living-system="native"] main .demo-task{border:0;border-bottom:1px solid var(--ls-line);background:transparent;border-radius:0;padding:16px 0}
+html[data-living-system="native"] main .demo-task p{color:var(--ls-muted)}
+html[data-living-system="native"] main .demo-role-card.selected{border:2px solid var(--ls-ink);background:var(--ls-soft)}
+html[data-living-system="native"] main .btn:not(.out),html[data-living-system="native"] main button:not(.out):not(.dot):not(.next):not(#motion):not(.pet-motion-toggle):not([role="switch"]){background:var(--ls-ink);color:var(--ls-on);border-color:var(--ls-ink);border-radius:4px;font-weight:600}
+html[data-living-system="native"] main .btn.out,html[data-living-system="native"] main button.out{background:var(--ls-surface);color:var(--ls-ink);border-color:var(--ls-line);border-radius:4px}
+html[data-living-system="native"] main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),html[data-living-system="native"] main textarea,html[data-living-system="native"] main select{background:var(--ls-surface);color:var(--ls-ink);border:1px solid var(--ls-line);border-radius:4px;max-width:100%;font-size:16px}
+html[data-living-system="native"] main input[type="checkbox"],html[data-living-system="native"] main input[type="radio"]{accent-color:var(--ls-ink)}
+html[data-living-system="native"] main .spacebar a{border-radius:4px;border-color:var(--ls-line);background:var(--ls-surface);color:var(--ls-ink)}
+html[data-living-system="native"] main .spacebar a.on{background:var(--ls-ink);color:var(--ls-on);border-color:var(--ls-ink)}
+html[data-living-system="native"] main .tag{background:var(--ls-soft);color:var(--ls-ink);border-radius:3px}
+html[data-living-system="native"] main .morelink,html[data-living-system="native"] main .textlink{color:var(--ls-accent)}
+html[data-living-system="native"] main table{border-collapse:collapse;max-width:100%}
+html[data-living-system="native"] main th,html[data-living-system="native"] main td{border-bottom:1px solid var(--ls-line);padding:10px 8px;text-align:left}
+html[data-living-system="native"] main th{background:var(--ls-soft);font-weight:600}
+html[data-living-system] :focus-visible{outline:2px solid var(--ls-accent);outline-offset:3px}
+html[data-living-system] .ls-context{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:2px solid var(--ls-ink);border-bottom:1px solid var(--ls-line);padding:8px 0;margin:0 0 16px;color:var(--ls-ink);font-size:12px}
+.ls-context .ls-home{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-weight:700;color:var(--ls-ink);text-decoration:none}
+.ls-context .ls-home:before{content:"";width:8px;height:13px;border-radius:8px 0;background:var(--ls-accent);transform:rotate(22deg)}
+.ls-context .ls-contextlinks{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;flex:1}
+.ls-contextlinks a{color:var(--ls-ink);font-size:12px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none}
+.ls-contextlinks a[aria-current]{color:var(--ls-accent);text-decoration:underline;text-underline-offset:5px;font-weight:650}
+html[data-living-system="native"] .ls-system-link{font-size:11px;min-height:36px;border:1px solid var(--ls-line);padding:6px 8px;border-radius:4px;color:var(--ls-ink);display:inline-flex;align-items:center;white-space:nowrap}
+html[data-living-system="native"] .lo-root{padding:16px 0;background:transparent}
+html[data-living-system="native"] .lo-root .lo-cta{background:var(--lo-accent);color:#fff}
+html[data-living-system="legacy"] iframe{max-width:100%;border:0}
+@media(max-width:760px){html[data-living-system="native"] main .card{padding:12px}html[data-living-system="native"] main .demo-task{padding:12px 0}html[data-living-system="native"] main .quickgrid>a,html[data-living-system="native"] main .servicegrid>a{padding:10px}html[data-living-system="native"] main .demo-metrics a{padding:10px}html[data-living-system="native"] main .demo-metrics a:nth-child(2n){border-right:0}html[data-living-system="native"] .lo-root{padding:10px 0 82px}.ls-context{gap:6px;margin-bottom:12px}.ls-context .ls-contextlinks{gap:8px;justify-content:space-between}.ls-context .ls-home{font-size:11px}.ls-contextlinks a{font-size:11px}.ls-context .ls-system-link{display:none}}
+@media(prefers-reduced-motion:reduce){html[data-living-system] .ls-context *,html[data-living-system] .lo-root *{animation:none!important;transition:none!important}}

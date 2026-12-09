@@ -1,4 +1,4 @@
-"""Pet Community 1.0.0: isolated, passwordless demo role switcher."""
+"""Pet Community 1.1.0: isolated, passwordless demo role switcher."""
 import os, re, time, sqlite3, secrets, tempfile, shutil, threading, json, hmac
 from contextlib import contextmanager
 from datetime import date, timedelta
@@ -237,7 +237,7 @@ def install(m):
             return enter(request.form.get("role",""))
         u=m.fetchuser()
         current=u["role"] if demo_path() and u else ""
-        b='<div class="hero"><small>DEMO · 1.0.0</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
+        b='<div class="hero"><small>DEMO · 1.1.0</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
         b+='<div class="demo-role-grid">'
         for role,(name,title) in NAMES.items():
             b+='<section class="demo-role-card'+(' selected' if role==current else '')+'"><div class="demo-role-head"><span class="service-icon" style="background:'+m.COLORS.get(m.ROLEICON[role],"#e1e9dc")+'">'+m.icon(m.ROLEICON[role])+'</span><div><h2>'+m.s(title)+'</h2><small>'+m.s(name)+'</small></div></div><div class="demo-login">Логин: <code>demo_'+role+'</code><br>Пароль: <code>'+DEMO_PASSWORD+'</code></div>'+m.form("/demo-roles",'<input type="hidden" name="role" value="'+role+'">',"Выбран" if role==current else "Войти без пароля")+'</section>'
@@ -423,7 +423,7 @@ def install(m):
         return m.layout("Демо-профиль",b)
     # Locally vendored, pinned GSAP assets; no third-party runtime requests.
     motion_assets=Path(__file__).with_name("motion")
-    motion_files={"gsap.min.js","ScrollTrigger.min.js","pet-motion.js","pet-themes.js","pet-themes.css","lenis.min.js","lenis.css","pet-hairline.js","pet-structure.css","pet-living.css"}
+    motion_files={"gsap.min.js","ScrollTrigger.min.js","pet-motion.js","pet-themes.js","pet-themes.css","lenis.min.js","lenis.css","pet-hairline.js","pet-structure.css","pet-living.css","pet-living-global.css"}
     hairline_files={"hairline-kernel.js":"kernel.js","hairline-riffle.js":"examples/riffle.js"}
     @app.get("/motion/<name>")
     def motion_asset(name):
@@ -501,28 +501,67 @@ def install(m):
             scripts+='<script src="/motion/pet-hairline.js" defer></script>'
         return html.replace("</body>",scripts+"</body>",1)
     styles="""<style>.pet-motion-toggle{display:block;width:100%;margin:12px 0 2px;background:#fff;color:#273e34;border:1px solid #d5e0d1;font-size:12px}.pet-motion-toggle[hidden]{display:none}.demotop{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;padding:7px 10px;border:1px solid #d5e0d1;background:#e8eee1;border-radius:10px;white-space:nowrap}.demo-role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.demo-role-card{background:white;border:1px solid #dce5d8;border-radius:16px;padding:14px;min-width:0}.demo-role-card.selected{border:2px solid #007c83;background:#edf5ee}.demo-role-head{display:flex;align-items:center;gap:9px}.demo-role-head h2{font-size:16px;margin:0 0 3px}.demo-login{font-size:12px;margin:12px 0;color:#526459;overflow-wrap:anywhere}.demo-role-card button{width:100%;margin:0}.demo-strip{background:#e8eee1;padding:8px 12px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:12px;margin-bottom:12px}.demo-strip a{font-weight:750;color:#007c83}.quickgrid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.demo-dashboard .sectionhead{margin:0 0 10px}.demo-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.demo-metrics a{background:#e8eee1;border:1px solid #dce5d8;border-radius:12px;padding:12px;min-width:0}.demo-metrics a:nth-child(2){background:#e8efeb}.demo-metrics a:nth-child(3){background:#f0e7d7}.demo-metrics a:nth-child(4){background:#dceceb}.demo-metrics strong{display:block;font-size:25px;margin-top:3px}.demo-task-head,.demo-task-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.demo-task-head{margin-bottom:10px}.demo-task-actions form{margin:0}.demo-task h2{margin-bottom:5px}.demo-task p{font-size:13px;color:#526459}.task-priority{border-radius:8px;padding:4px 8px;font-size:11px;background:#edf0e9}.task-priority.high{background:#f2dfd9;color:#7c4038}.task-priority.low{background:#e6ecef;color:#455f70}@media(max-width:760px){.demo-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.demo-metrics a{padding:9px}.demo-task-actions .btn,.demo-task-actions button{font-size:11px;padding:8px}}@media(max-width:760px){.demo-role-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.demo-role-card{padding:10px}.demo-role-head{align-items:flex-start;flex-direction:column;gap:5px}.demo-role-head h2{font-size:13px}.demo-login{font-size:10px}.demo-role-card button{font-size:11px;padding:9px 5px}.demotop{font-size:11px;padding:6px}.demo-strip{font-size:11px}.quickgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:330px){.demo-role-grid{grid-template-columns:1fr}}</style>"""
+    # Living is the public product default. Explicit classic/theme URLs remain an archive.
+    def living_archive():
+        return request.path=="/appearance" or request.path.startswith("/structure") or (request.path=="/" and ("classic" in request.args or "theme" in request.args))
+    def living_planner():
+        return request.path=="/space" or request.path=="/my-home" or request.path.startswith("/my-home/")
+    def living_context(u):
+        urls=[("discover","Открытие"),("care","Забота"),("pro","Работа")]
+        b='<div class="ls-context" aria-label="Living System"><a class="ls-home" href="/">legreengo.</a><div class="ls-contextlinks">'
+        for key,label in urls:
+            b+='<a href="/living/'+key+'">'+label+'</a>'
+        b+='<a href="/structure/club">Клуб</a><a href="/structure/signal">Диалоги</a></div><a class="ls-system-link" href="/living/system">Living 1.1</a></div>'
+        return b
+    def living_legacy_style(html):
+        # srcdoc is already isolated by the original iframe sandbox. Add only a
+        # constant stylesheet, preserving every attribute, script and sandbox flag.
+        import html as html_lib
+        css="/* Styling of the isolated original demo document; no script or storage changes. */\n:root{--ink:#203C32;--paper:#F3EEE3;--line:#C9CBBE;--sage:#E1E5D7;--accent:#B83C2A;--muted:#53685C;--bg:#F3EEE3;--surface:#FCF8F0;color-scheme:light}\nbody{background:#F3EEE3!important;color:#203C32;font-family:system-ui,-apple-system,\"Segoe UI\",sans-serif}\nh1,h2,h3{letter-spacing:-.025em;font-weight:600}h1{line-height:1.1}\n.card,.panel,.service,.tile,.box-card,.post,.profile-card,.dialog-card{background:#FCF8F0!important;border-color:#C9CBBE!important;border-radius:6px!important;box-shadow:none!important;color:#203C32}\ninput:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select{background:#FCF8F0;border-color:#C9CBBE;border-radius:4px;color:#203C32}\nbutton.primary,.btn.primary,.btn:not(.out):not(.secondary),button[type=submit]{background:#203C32;color:#FFF8EE;border-color:#203C32;border-radius:4px}\n.tag,.chip{background:#E1E5D7;color:#203C32;border-radius:3px}\n:focus-visible{outline:2px solid #B83C2A;outline-offset:3px}\n"
+        def update(match):
+            doc=html_lib.unescape(match.group(3))
+            if "</head>" not in doc.lower() or 'id="living-legacy-style"' in doc:return match.group(0)
+            end=doc.lower().index("</head>")
+            doc=doc[:end]+'<style id="living-legacy-style">'+css+'</style>'+doc[end:]
+            return match.group(1)+match.group(2)+html_lib.escape(doc,quote=True)+match.group(2)
+        return re.sub(r'''(\bsrcdoc\s*=\s*)(["'])(.*?)\2''',update,html,flags=re.S|re.I)
     def layout(title,body,office=False,legacy=False):
         if office:
             return original_layout(title,body,office,legacy)
         u=m.fetchuser()
         current=bool(demo_path() and u)
+        archive=living_archive()
+        planner=living_planner()
+        living_body='data-living="' in body
+        public_kind="planner" if planner else "legacy" if legacy or request.args.get("view") else "native"
+        if not archive and not planner and not living_body:
+            body=living_context(u)+body
         if current:
-            if request.path=="/" and not request.args.get("view"):
+            if request.path=="/" and not request.args.get("view") and archive:
                 body=demo_dashboard(u)+body
             body='<div class="demo-strip"><span>Демо · '+m.s(NAMES.get(u["role"],("",""))[1])+'</span><a href="/demo-roles">Сменить роль →</a></div>'+body
-        if request.path=="/" and not request.args.get("view") and (not u or u["role"]=="buyer"):
+        if request.path=="/" and not request.args.get("view") and archive and (not u or u["role"]=="buyer"):
             body=body.replace('<div class="bento">',flagship_board(u)+'<div class="bento">',1)
         html=original_layout(title,body,office,legacy)
         if request.path.startswith("/structure"):
             html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-structure.css"></head>',1)
-        if request.path.startswith("/living"):
+        if living_body or request.path.startswith("/living"):
             html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-living.css"></head>',1)
-        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 1.0.0</small>",1)
+        if not archive:
+            role_style="pro" if u and u["role"]!="buyer" else "care" if u else "public"
+            work=public_kind!="native" or role_style=="pro" or request.path.startswith(("/demo/","/cabinet","/workspace","/bookings","/id","/login"))
+            attrs=' data-living-system="'+public_kind+'" data-living-role="'+role_style+'" data-living-scroll="'+("native" if work else "flow")+'"'
+            html=html.replace("<html","<html"+attrs,1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-living-global.css"></head>',1)
+            if public_kind=="legacy":
+                html=living_legacy_style(html)
+        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 1.1.0</small>",1)
         html=html.replace('<a class="idtop" href="/id"', '<a class="demotop" href="/demo-roles">'+("Сменить роль" if current else "Демо")+'</a><a class="idtop" href="/id"',1)
         if motion_page(legacy):
             html=add_motion(html)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/lenis.css"><link rel="stylesheet" href="/motion/pet-themes.css"><script src="/motion/pet-themes.js"></script></head>',1)
-            html=html.replace('<a class="idtop" href="/id"','<a class="pet-theme-link" href="/appearance" aria-label="Оформление"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3c-.8-.9-.2-2.7 1.3-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/></svg><span>Цвет</span></a><a class="idtop" href="/id"',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/lenis.css">'+('<link rel="stylesheet" href="/motion/pet-themes.css"><script src="/motion/pet-themes.js"></script>' if archive else "")+"</head>",1)
+            if archive:
+                html=html.replace('<a class="idtop" href="/id"','<a class="pet-theme-link" href="/appearance" aria-label="Оформление"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3c-.8-.9-.2-2.7 1.3-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/></svg><span>Цвет</span></a><a class="idtop" href="/id"',1)
         return html
     m.layout=layout
     def navigation(u,office):
@@ -544,6 +583,10 @@ def install(m):
         return html
     app.view_functions["identity"]=identity
     def home():
+        if not request.args.get("view") and not living_archive():
+            u=m.fetchuser()
+            shell="care" if u and u["role"]=="buyer" else "pro" if u else "discover"
+            return app.view_functions["living_page"](shell)
         html=original_home()
         if isinstance(html,str) and not request.args.get("view") and not m.fetchuser():
             html=html.replace('<div class="home-actions">','<div class="home-actions">'+m.link("Все демо-профили","/demo-roles",""),1)
@@ -578,16 +621,20 @@ def install(m):
                     r=cl.get("/",base_url=m.ORIGIN)
                     h=r.get_data(as_text=True)
                     assert r.status_code==200 and "Сменить роль" in h and m.ROLEBRAND[role] in h
+                    assert ('data-living="care"' if role=="buyer" else 'data-living="pro"') in h
+                    assert "/motion/pet-living-global.css" in h
                     for _,_,url in m.QUICK[role]:
                         assert cl.get(url,base_url=m.ORIGIN).status_code in (200,302),(role,url)
                 for role in NAMES:
                     switch(role)
                     page=cl.get("/demo/tasks",base_url=m.ORIGIN)
                     assert page.status_code==200 and TASK_DATA[role][0][0] in page.get_data(as_text=True)
+                    assert 'data-living-system="native"' in page.get_data(as_text=True)
                     page=cl.get("/demo/publications",base_url=m.ORIGIN)
                     assert page.status_code==200 and PUBLICATIONS[role][0] in page.get_data(as_text=True)
                     page=cl.get("/demo/profile",base_url=m.ORIGIN)
                     assert page.status_code==200 and PROFILE_DATA[role][0] in page.get_data(as_text=True)
+                    assert 'data-living-system="native"' in page.get_data(as_text=True)
                 switch("buyer")
                 t=token("/demo/tasks")
                 assert cl.post("/demo/tasks/1/status",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"status":"done"}).status_code==302
@@ -612,7 +659,9 @@ def install(m):
                 for name,marker in [("gsap.min.js",b"GSAP 3.15.1"),("ScrollTrigger.min.js",b"ScrollTrigger 3.15.1"),("pet-motion.js",b"PET_MOTION_READY")]:
                     asset=other.get("/motion/"+name,base_url=m.ORIGIN)
                     assert asset.status_code==200 and marker in asset.data,(name,asset.status_code)
-                page=other.get("/",base_url=m.ORIGIN).get_data(as_text=True)
+                default_page=other.get("/",base_url=m.ORIGIN).get_data(as_text=True)
+                assert 'data-living="discover"' in default_page and 'data-living-system="native"' in default_page
+                page=other.get("/?classic=1",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "/motion/gsap.min.js" in page and "window.PET_NATIVE_HERO=function()" in page
                 assert "/motion/pet-motion.js" not in other.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "/motion/lenis.min.js" in page and "/motion/lenis.css" in page
@@ -638,7 +687,19 @@ def install(m):
                 assert "flagship-board" in page and "data-pet-hairline" in page
                 for asset in ("hairline-kernel.js","hairline-riffle.js","pet-hairline.js"):
                     assert other.get("/motion/"+asset,base_url=m.ORIGIN).status_code==200
-                assert "/motion/pet-themes.js" not in other.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
+                planner_html=other.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
+                assert "/motion/pet-themes.js" not in planner_html
+                assert 'data-living-system="planner"' in planner_html
+                assert "/motion/pet-living-global.css" in planner_html
+                assert other.get("/motion/pet-living-global.css",base_url=m.ORIGIN).mimetype=="text/css"
+                for url in ("/id","/feed","/catalog?role=doctor","/demo-roles"):
+                    native=other.get(url,base_url=m.ORIGIN)
+                    assert native.status_code in (200,302),(url,native.status_code)
+                    if native.status_code==200:assert 'data-living-system="native"' in native.get_data(as_text=True),url
+                # Synthetic iframe check: keep sandbox flags and exact script contents.
+                test_iframe='<iframe sandbox="allow-scripts" srcdoc="&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;script&gt;var x=1;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>'
+                styled=living_legacy_style(test_iframe)
+                assert 'sandbox="allow-scripts"' in styled and "living-legacy-style" in styled and "var x=1;" in styled
                 assert "Первичная консультация" not in other.get("/catalog?role=doctor",base_url=m.ORIGIN).get_data(as_text=True)
                 assert other.post("/demo-roles",base_url=m.ORIGIN,data={"role":"doctor"}).status_code==403
                 assert other.get("/demo/tasks",base_url=m.ORIGIN).status_code==403
@@ -687,7 +748,7 @@ def install(m):
                     assert c.execute("SELECT count(*) FROM users").fetchone()[0]==0
                 t=token("/login?role=doctor")
                 assert cl.post("/login",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":"doctor","login":"demo_doctor","password":DEMO_PASSWORD,"csrf":t}).status_code==302
-                print("PET DEMO SELFTEST PASS 1.0.0: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System three connected shells, design system and intent journeys, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                print("PET DEMO SELFTEST PASS 1.1.0: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()

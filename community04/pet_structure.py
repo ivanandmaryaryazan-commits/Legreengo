@@ -17,7 +17,7 @@ def install(m,demo_path,task_counts,enter):
     def section(title,url=None,label="Все →"):
         return '<div class="sl-section"><h2>'+esc(title)+'</h2>'+(a(url,label) if url else '')+'</div>'
     def tabs(mode):
-        return '<nav class="sl-tabs" aria-label="Структура главной">'+''.join('<a href="/structure/'+k+'"'+(' aria-current="page"' if k==mode else '')+'>'+v+'</a>' for k,v in MODES.items())+a("/","Классическая")+'</nav>'
+        return '<nav class="sl-tabs" aria-label="Структура главной">'+''.join('<a href="/structure/'+k+'"'+(' aria-current="page"' if k==mode else '')+'>'+v+'</a>' for k,v in MODES.items())+a("/?classic=1","Классическая")+'</nav>'
     def nav(rows):
         return '<div class="sl-nav">'+''.join(a(url,title,"sl-navlink",ico) for ico,title,url in rows)+'</div>'
     def demo_entry(mode,role="buyer"):
