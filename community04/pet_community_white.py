@@ -19,6 +19,26 @@ def install(m,demo_path,task_counts,enter):
     def title(t,url="",label="Все →",ico=None):
         return '<div class="cw-title"><h2>'+(m.icon(ico) if ico else '')+esc(t)+'</h2>'+(a(url,label,"cw-text") if url else '')+'</div>'
     def demo(u):return bool(u and demo_path())
+    def notification_bell():
+        return '<a class="cw-topicon cw-notifications" href="/community-notifications" aria-label="Уведомления" title="Уведомления"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>Уведомления</span></a>'
+    @app.get("/community-notifications")
+    def community_notifications():
+        u=m.fetchuser()
+        b='<section class="hero"><h1>Уведомления</h1><p>Актуальные дела, записи и переход к сообщениям.</p></section>'
+        if not u:
+            b+=m.panel("Войдите в профиль",'<p>Личные события доступны после входа.</p>'+a("/id","Войти →","cw-text")+a("/demo-roles","Демо-профили →","cw-text"))
+        else:
+            if demo(u):
+                n=task_counts(u["id"])
+                b+=m.panel("Дела на сегодня и просроченные",'<p>'+str(n["today"])+'</p>'+a("/demo/tasks?filter=today","Открыть дела →","cw-text"))
+                bookings=n["bookings"]
+            else:
+                with m.db() as c:
+                    bookings=c.execute("SELECT count(*) FROM bookings WHERE (buyer=? OR provider=?) AND status IN ('new','accepted')",(u["id"],u["id"])).fetchone()[0]
+            b+=m.panel("Активные записи и заявки",'<p>'+str(bookings)+'</p>'+a("/bookings","Открыть записи →","cw-text"))
+            b+=m.panel("Сообщения",'<p>Проверьте свои диалоги.</p>'+a("/structure/signal","Открыть сообщения →","cw-text"))
+            b+=m.panel("О центре уведомлений",'<p>Показаны текущие сведения вашего профиля. История уведомлений, отметки о прочтении и push-уведомления пока не подключены.</p>')
+        return m.layout("Уведомления",b)
     def card(t,desc,url,ico,cls="",picture=False,label="Открыть →"):
         return '<section class="cw-card cw-feature '+cls+'"><div><span class="cw-icon">'+m.icon(ico)+'</span><h2>'+esc(t)+'</h2><p>'+esc(desc)+'</p>'+a(url,label,"cw-text")+'</div>'+('<img src="/editorial-photo" alt="Иллюстрация LEGREENGO" loading="lazy">' if picture else '')+'</section>'
     def hero(u,mode):
@@ -152,7 +172,7 @@ def install(m,demo_path,task_counts,enter):
         if u:menu_items+=list(m.QUICK[u["role"]])
         menu_items+= [("CLUB","Сообщество 3.0","/community-new/editorial"),("GRID","Мой мир","/community-new/world"),("EDU","Мозаика","/community-new/journal"),("GRID","Living","/community-new/legacy"),("GRID","Air","/air"),("GRID","Архив тем","/appearance")]
         menu='<details class="cw-menu"><summary aria-label="Все разделы">☰</summary><nav class="cw-menu-panel" aria-label="Все разделы">'+''.join(a(url,t,"",ico) for ico,t,url in menu_items)+'</nav></details>'
-        body='<div class="cw-root" data-living="'+shell+'" data-cw-mode="'+mode+'"><div class="cw-top"><a class="cw-brand" href="/">Legreengo</a>'+nav+search+a("/bookings","Записи","cw-topicon","EVENT")+a("/structure/signal","Сообщения","cw-topicon","CHAT")+a("/id","Профиль","cw-topicon","USER")+menu+'</div>'+comparison+{"editorial":editorial,"feed":feed,"world":world,"journal":journal}[mode](u)+'<footer class="cw-foot"><div><span>LEGREENGO COMMUNITY</span>'+a("/demo-roles","Сменить роль →")+a("/appearance","Архив тем →")+'</div>'+switch+'</footer></div>'
+        body='<div class="cw-root" data-living="'+shell+'" data-cw-mode="'+mode+'"><div class="cw-top"><a class="cw-brand" href="/">Legreengo</a>'+nav+search+a("/bookings","Записи","cw-topicon","EVENT")+a("/structure/signal","Сообщения","cw-topicon","CHAT")+a("/id","Профиль","cw-topicon","USER")+notification_bell()+menu+'</div>'+comparison+{"editorial":editorial,"feed":feed,"world":world,"journal":journal}[mode](u)+'<footer class="cw-foot"><div><span>LEGREENGO COMMUNITY</span>'+a("/demo-roles","Сменить роль →")+a("/appearance","Архив тем →")+'</div>'+switch+'</footer></div>'
         if mode in ("feed","journal"):
             # Inner sections use the shared resource header and navigation, not a second homepage shell.
             body='<div class="cw-root" data-living="'+shell+'" data-cw-mode="'+mode+'">'+{"feed":feed,"journal":journal}[mode](u)+'</div>'
