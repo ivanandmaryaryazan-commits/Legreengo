@@ -70,7 +70,7 @@ def install(m,demo_path,demo_user,task_counts):
         b+=tile("CLUB","Создать пост","/demo/publications" if demo else "/feed","Публикация в сообществе")
         if demo:
             b+=tile("EDU","Черновик статьи","/demo/studio?kind=article","Текст и план материала")+tile("CREATOR","Видео / сценарий","/demo/studio?kind=video","Подготовка видео, без загрузки файла")+tile("CREATOR","Фото / идея","/demo/studio?kind=photo","План фотоматериала")+tile("EVENT","Контент-план","/demo/studio","Черновики и даты")
-        b+='</div></section><section class="rc-section"><h2>Мои инструменты</h2><div class="rc-grid">'+tile("USER","Данные профиля","/demo/profile" if demo else "/id","Редактировать профиль")+tile("GRID","Все инструменты","/cabinet?classic=1","Существующий рабочий кабинет")
+        b+='</div></section><section class="rc-section"><h2>Мои инструменты</h2><div class="rc-grid">'+tile("USER","Данные профиля","/demo/profile?edit=1" if demo else "/id?edit=1","Редактировать профиль")+tile("GRID","Все инструменты","/cabinet?classic=1","Существующий рабочий кабинет")
         if demo:b+=tile("EVENT","Мои дела","/demo/tasks","Задачи и сроки")
         b+=tile("GRID","Настройки оформления","/community-hub/settings","Сообщество / Мой мир")+'</div></section></div>'
         return m.layout("Личный кабинет",b)
