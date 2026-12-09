@@ -142,6 +142,7 @@ def install(m,demo_path,task_counts,enter):
         u=m.fetchuser()
         shell="care" if u and u["role"]=="buyer" else "pro" if u else "discover"
         switch='<nav class="cw-switch" aria-label="Структура главной">'+''.join('<a href="/community-new/'+k+'"'+(' aria-current="page"' if k==mode else '')+'>'+esc(v)+'</a>' for k,v in MODES.items())+'<a href="/community-new/legacy">Living</a><a href="/air">Air</a></nav>'
+        comparison='<div class="cw-compare"><span class="cw-compare-label">Сравнение дизайнов</span><nav aria-label="Переключение дизайна">'+''.join('<a href="/community-new/'+key+'"'+(' aria-current="page"' if mode==key else '')+'>'+label+'</a>' for key,label in (("editorial","Сообщество"),("world","Мой мир")))+'</nav></div>' if mode in ("editorial","world") else ''
         nav='<nav class="cw-nav" aria-label="Основная навигация">'+''.join(a(url,t,"cw-navitem"+(" cw-nav-current" if k==mode else ""),ico) for k,t,url,ico in [("world","Сообщество","/community-new/world","GRID"),("feed","Лента","/community-new/feed","CLUB"),("pet","Питомцы","/my-home?tab=pets","PET"),("events","События","/?view=events","EVENT"),("journal","Статьи","/community-new/journal","EDU")])+'</nav>'
         if mode=="editorial":
             personal_url="/my-home?tab=pets" if not u or u["role"]=="buyer" else "/cabinet"
@@ -151,7 +152,7 @@ def install(m,demo_path,task_counts,enter):
         if u:menu_items+=list(m.QUICK[u["role"]])
         menu_items+= [("CLUB","Сообщество 3.0","/community-new/editorial"),("GRID","Мой мир","/community-new/world"),("EDU","Мозаика","/community-new/journal"),("GRID","Living","/community-new/legacy"),("GRID","Air","/air"),("GRID","Архив тем","/appearance")]
         menu='<details class="cw-menu"><summary aria-label="Все разделы">☰</summary><nav class="cw-menu-panel" aria-label="Все разделы">'+''.join(a(url,t,"",ico) for ico,t,url in menu_items)+'</nav></details>'
-        body='<div class="cw-root" data-living="'+shell+'" data-cw-mode="'+mode+'"><div class="cw-top"><a class="cw-brand" href="/community-new/editorial">Legreengo</a>'+nav+search+a("/bookings","Записи","cw-topicon","EVENT")+a("/structure/signal","Сообщения","cw-topicon","CHAT")+a("/id","Профиль","cw-topicon","USER")+menu+'</div>'+{"editorial":editorial,"feed":feed,"world":world,"journal":journal}[mode](u)+'<footer class="cw-foot"><div><span>LEGREENGO COMMUNITY</span>'+a("/demo-roles","Сменить роль →")+a("/appearance","Архив тем →")+'</div>'+switch+'</footer></div>'
+        body='<div class="cw-root" data-living="'+shell+'" data-cw-mode="'+mode+'"><div class="cw-top"><a class="cw-brand" href="/community-new/editorial">Legreengo</a>'+nav+search+a("/bookings","Записи","cw-topicon","EVENT")+a("/structure/signal","Сообщения","cw-topicon","CHAT")+a("/id","Профиль","cw-topicon","USER")+menu+'</div>'+comparison+{"editorial":editorial,"feed":feed,"world":world,"journal":journal}[mode](u)+'<footer class="cw-foot"><div><span>LEGREENGO COMMUNITY</span>'+a("/demo-roles","Сменить роль →")+a("/appearance","Архив тем →")+'</div>'+switch+'</footer></div>'
         html=m.layout("Legreengo Community · "+MODES[mode],body)
         if not remember:return html
         response=make_response(html)
