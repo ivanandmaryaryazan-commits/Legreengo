@@ -780,6 +780,10 @@ def install(m):
                     assert '/motion/pet-community-white.css' in white_page.get_data(as_text=True)
                 assert 'data-cw-mode="journal"' in white_client.get("/",base_url=m.ORIGIN).get_data(as_text=True)
                 assert white_client.get("/motion/pet-community-white.css",base_url=m.ORIGIN).mimetype=="text/css"
+                for name in ("hero","habitat"):
+                    art=white_client.get("/community-art/"+name,base_url=m.ORIGIN)
+                    assert art.status_code==200 and art.mimetype=="image/webp" and art.data[:4]==b"RIFF" and art.data[8:12]==b"WEBP",name
+                assert white_client.get("/community-art/not-allowed",base_url=m.ORIGIN).status_code==404
                 assert white_client.get("/community-new/legacy",base_url=m.ORIGIN).status_code==302
                 assert 'class="lo-root' in white_client.get("/",base_url=m.ORIGIN).get_data(as_text=True)
                 for shell in ("discover","care","pro","system"):
