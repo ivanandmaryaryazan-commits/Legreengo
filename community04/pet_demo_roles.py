@@ -135,6 +135,8 @@ def fill_demo_extra(c,m,ids,stamp):
         for j,peer in enumerate(peers[i+1:],i+1):
             c.execute("INSERT INTO sl_messages(sender,recipient,body,created) VALUES(?,?,?,?)",(uid,peer,"Здравствуйте! Хочу обсудить возможности сотрудничества в тестовом сообществе.",stamp-7200-i*60-j))
             c.execute("INSERT INTO sl_messages(sender,recipient,body,created) VALUES(?,?,?,?)",(peer,uid,"Добрый день! Посмотрим карточки и предложения в наших демонстрационных кабинетах.",stamp-3600-i*60-j))
+    from pet_editorial import seed_editorial
+    seed_editorial(c,ids,stamp)
     for pid,uid in c.execute("SELECT id,uid FROM posts ORDER BY id").fetchall():
         others=[x for x in peers if x!=uid]
         for j,peer in enumerate(others[:2+(pid%3)]):
@@ -285,7 +287,7 @@ def install(m):
     def expired_demo():
         if not is_staff_path() and session.get("demo_key") and not demo_path():
             # Asset requests must not consume a stale session or redirect images to HTML.
-            if request.path in ("/health","/editorial-photo") or request.path.startswith(("/motion/","/community-art/","/static/")):
+            if request.path in ("/health","/editorial-photo") or request.path.startswith(("/motion/","/community-art/","/community-editorial/art/","/static/")):
                 return None
             if request.path=="/demo-roles" and request.method=="POST":
                 # Preserve the signed session's CSRF token for the existing guard;
@@ -299,7 +301,7 @@ def install(m):
             return redirect("/demo-roles",code=303)
     @app.after_request
     def demo_uncached(response):
-        if request.path in ("/health","/editorial-photo") or request.path.startswith(("/motion/","/community-art/","/static/")):
+        if request.path in ("/health","/editorial-photo") or request.path.startswith(("/motion/","/community-art/","/community-editorial/art/","/static/")):
             return response
         if response.mimetype=="text/html" or response.status_code in (301,302,303,307,308):
             response.headers["Cache-Control"]="private, no-store, max-age=0, must-revalidate"
@@ -331,7 +333,7 @@ def install(m):
             session["uid"] = uid[0]
         response=redirect("/")
         # A role switch always lands on the role-aware dashboard, not an archived or common feed.
-        response.set_cookie("pet_community_layout_v2","world",max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
+        response.set_cookie("pet_community_layout_v3","editorial",max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
         return response
     # All public passwordless actions use existing server-side CSRF validation.
     @app.route("/demo-roles",methods=["GET","POST"])
@@ -340,7 +342,7 @@ def install(m):
             return enter(request.form.get("role",""))
         u=m.fetchuser()
         current=u["role"] if demo_path() and u else ""
-        b='<div class="hero"><small>DEMO · 2.2</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
+        b='<div class="hero"><small>DEMO · 3.0</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
         if current:
             b+='<div class="demo-strip"><strong>Сейчас активен: '+m.s(NAMES[current][1])+'</strong><a href="/">Открыть кабинет →</a></div>'
         b+='<div class="demo-role-grid">'
@@ -683,7 +685,7 @@ def install(m):
         archive=living_archive()
         planner=living_planner()
         living_body='data-living="' in body
-        new_white='class="cw-root"' in body or (not planner and request.cookies.get("pet_community_layout_v2","")!="legacy" and not request.path.startswith(("/living","/air","/appearance")) and not (request.path=="/" and ("classic" in request.args or "theme" in request.args)) and (not archive or request.path in ("/structure/club","/structure/journal","/structure/signal")))
+        new_white='class="cw-root"' in body or (not planner and request.cookies.get("pet_community_layout_v3","")!="legacy" and not request.path.startswith(("/living","/air","/appearance")) and not (request.path=="/" and ("classic" in request.args or "theme" in request.args)) and (not archive or request.path in ("/structure/club","/structure/journal","/structure/signal")))
         public_kind="planner" if planner else "legacy" if legacy or request.args.get("view") else "native"
         if not archive and not planner and not living_body:
             body=living_context(u)+body
@@ -720,7 +722,7 @@ def install(m):
                 html=html.replace('<a class="idtop" href="/id"','<a class="pet-theme-link" href="/appearance" aria-label="Оформление"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3c-.8-.9-.2-2.7 1.3-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/></svg><span>Цвет</span></a><a class="idtop" href="/id"',1)
         if new_white:
             html=html.replace("<html",'<html data-community-brand="white"',1)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=2.1"></head>',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=3.0"></head>',1)
         return html
     m.layout=layout
     def navigation(u,office):
@@ -745,11 +747,11 @@ def install(m):
         if not request.args.get("view") and not living_archive():
             u=m.fetchuser()
             shell="care" if u and u["role"]=="buyer" else "pro" if u else "discover"
-            selected=request.cookies.get("pet_community_layout_v2","")
-            if selected in ("feed","world","journal"):
+            selected=request.cookies.get("pet_community_layout_v3","")
+            if selected in ("editorial","feed","world","journal"):
                 return white_render(selected)
             if selected!="legacy":
-                return white_render("world")
+                return white_render("editorial")
             return app.view_functions["living_page"](shell)
         html=original_home()
         if isinstance(html,str) and not request.args.get("view") and not m.fetchuser():
@@ -792,9 +794,12 @@ def install(m):
                     task_page=cl.get("/demo/tasks",base_url=m.ORIGIN).get_data(as_text=True)
                     assert DEMO_EXTRA[role]["tasks"][0][0] in task_page,role
                     assert ('data-living="care"' if role=="buyer" else 'data-living="pro"') in h
-                    assert 'data-cw-mode="world"' in h and 'class="cw-world-actions"' in h and 'class="cw-menu"' in h,role
-                    assert "Лента клуба" in h and "3D-пространство" in h,role
-                    if role!="buyer":assert "Ваши инструменты" in h and "cw-role-card" in h,role
+                    assert 'data-cw-mode="editorial"' in h and 'class="cw-menu"' in h,role
+                    assert 'data-ed-role="'+role+'"' in h and "Ваши инструменты" in h and "3D-пространство" in h,role
+                    for block in ("Истории владельцев","Рекомендации специалистов","Журнал","Мероприятия","Клубные обсуждения","Новинки LEGREENGO"):
+                        assert block in h,(role,block)
+                    assert "Как выбрать колесо для хомяка" in h and "Нормальный вес для сирийского хомяка?" in h,role
+                    if role!="buyer":assert "cw-role-card" in h,role
                     assert "/motion/pet-living-global.css" in h
                     for _,_,url in m.QUICK[role]:
                         assert cl.get(url,base_url=m.ORIGIN).status_code in (200,302),(role,url)
@@ -832,7 +837,7 @@ def install(m):
                 with cl.session_transaction(base_url=m.ORIGIN) as demo_session:
                     test_key=demo_session["demo_key"]
                 with sqlite3.connect(str(root/(test_key+".sqlite3"))) as fixture_db:
-                    for table,expected in (("users",7),("demo_tasks",56),("posts",38),("services",25),("bookings",24),("sl_messages",42),("sl_comments",38),("habitat_projects",2)):
+                    for table,expected in (("users",7),("demo_tasks",56),("posts",41),("services",25),("bookings",24),("sl_messages",42),("sl_comments",41),("habitat_projects",2)):
                         actual=fixture_db.execute("SELECT count(*) FROM "+table).fetchone()[0]
                         assert actual==expected,(table,actual,expected)
                     for role in NAMES:
@@ -865,7 +870,7 @@ def install(m):
                     assert asset.status_code==200 and marker in asset.data,(name,asset.status_code)
                 default_page=other.get("/",base_url=m.ORIGIN).get_data(as_text=True)
                 assert 'data-living="discover"' in default_page and 'data-living-system="native"' in default_page
-                assert 'data-cw-mode="world"' in default_page and 'data-community-brand="white"' in default_page
+                assert 'data-cw-mode="editorial"' in default_page and 'data-community-brand="white"' in default_page
                 page=other.get("/?classic=1",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "/motion/gsap.min.js" in page and "window.PET_NATIVE_HERO=function()" in page
                 assert "/motion/pet-motion.js" not in other.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
@@ -914,7 +919,7 @@ def install(m):
                     assert other.get("/structure/"+mode,base_url=m.ORIGIN).status_code==200
                 assert other.get("/structure",base_url=m.ORIGIN).status_code==200
                 white_client=app.test_client()
-                for mode in ("feed","world","journal"):
+                for mode in ("editorial","feed","world","journal"):
                     white_page=white_client.get("/community-new/"+mode,base_url=m.ORIGIN)
                     assert white_page.status_code==200 and 'data-cw-mode="'+mode+'"' in white_page.get_data(as_text=True),mode
                     assert '/motion/pet-community-white.css' in white_page.get_data(as_text=True)
@@ -924,6 +929,16 @@ def install(m):
                     art=white_client.get("/community-art/"+name,base_url=m.ORIGIN)
                     assert art.status_code==200 and art.mimetype=="image/webp" and art.data[:4]==b"RIFF" and art.data[8:12]==b"WEBP",name
                 assert white_client.get("/community-art/not-allowed",base_url=m.ORIGIN).status_code==404
+                for name in ("editorial-hero","story","expert","wheel","food","house","avatar"):
+                    art=white_client.get("/community-editorial/art/"+name,base_url=m.ORIGIN)
+                    assert art.status_code==200 and art.mimetype=="image/webp" and art.data[:4]==b"RIFF" and art.data[8:12]==b"WEBP",name
+                for slide in ("1","2","3"):
+                    page=white_client.get("/community-new/editorial?slide="+slide,base_url=m.ORIGIN)
+                    assert page.status_code==200 and 'ed-slide-'+slide in page.get_data(as_text=True),slide
+                for slug in ("wheel","food","house"):
+                    assert white_client.get("/community-editorial/article/"+slug,base_url=m.ORIGIN).status_code==200,slug
+                for slug in ("live","photo"):
+                    assert white_client.get("/community-editorial/event/"+slug,base_url=m.ORIGIN).status_code==200,slug
                 assert white_client.get("/community-new/legacy",base_url=m.ORIGIN).status_code==302
                 assert 'class="lo-root' in white_client.get("/",base_url=m.ORIGIN).get_data(as_text=True)
                 for shell in ("discover","care","pro","system"):
@@ -974,7 +989,7 @@ def install(m):
                     assert c.execute("SELECT count(*) FROM users").fetchone()[0]==0
                 t=token("/login?role=doctor")
                 assert cl.post("/login",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":"doctor","login":"demo_doctor","password":DEMO_PASSWORD,"csrf":t}).status_code==302
-                print("PET DEMO SELFTEST PASS 1.1.0: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                print("PET DEMO SELFTEST PASS 3.0: editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()
