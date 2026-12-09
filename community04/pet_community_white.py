@@ -1,6 +1,7 @@
 """White/Turquoise community: three actual compositions over existing services."""
 from flask import request, redirect, abort, make_response, Response
 from pet_white_media import MEDIA
+from datetime import date
 import time
 
 MODES={"feed":"Лента","world":"Мой мир","journal":"Мозаика"}
@@ -56,7 +57,13 @@ def install(m,demo_path,task_counts,enter):
         if u:
             with m.db() as c:pets=c.execute("SELECT id,name,animal,birth FROM pets WHERE uid=? ORDER BY id",(u["id"],)).fetchall()
         p=pets[0] if pets else None
-        return '<section class="cw-card cw-pet">'+title("Pet ID","/my-home?tab=pets","→")+'<p>Паспорт вашего питомца в сообществе</p><div class="cw-pet-inner"><span class="cw-pet-avatar">'+m.icon("PET")+'</span><div><h3>'+esc(p["name"] if p else "Мой питомец")+'</h3><p>'+esc(p["animal"] if p else "Добавьте своего маленького друга")+'</p></div></div><div class="cw-pet-actions">'+a("/workspace?section=care","Дневник","cw-pill","CARE")+a("/bookings","Записи","cw-pill","EVENT")+'</div>'+a("/my-home?tab=pets","Открыть кабинет →","cw-outline")+'</section>'
+        age=""
+        if p and p["birth"]:
+            try:
+                days=max(0,(date.today()-date.fromisoformat(p["birth"])).days)
+                age=" · "+str(days//30)+" мес." if days>=30 else " · "+str(days)+" дн."
+            except (TypeError,ValueError):pass
+        return '<section class="cw-card cw-pet">'+title("Pet ID","/my-home?tab=pets","→")+'<p>Паспорт вашего питомца в сообществе</p><div class="cw-pet-inner"><span class="cw-pet-avatar">'+m.icon("PET")+'</span><div><h3>'+esc(p["name"] if p else "Мой питомец")+'</h3><p>'+esc(p["animal"]+age if p else "Добавьте своего маленького друга")+'</p></div></div><div class="cw-pet-actions">'+a("/workspace?section=care","Дневник","cw-pill","CARE")+a("/bookings","Записи","cw-pill","EVENT")+'</div>'+a("/my-home?tab=pets","Открыть кабинет →","cw-outline")+'</section>'
     def topics(mode):
         return '<div class="cw-topics"><b>Разделы:</b>'+''.join(a(url,t,"cw-pill",ico) for t,url,ico in [("Уход","/living/care","CARE"),("Обустройство","/my-home","SPACE"),("Питание","/?view=academy","EDU"),("Здоровье","/catalog?role=doctor","VET"),("Общение","/structure/club","CHAT"),("События","/?view=events","EVENT")])+'</div>'
     def side():
@@ -89,7 +96,7 @@ def install(m,demo_path,task_counts,enter):
         return b+a("/cabinet","Открыть кабинет →","cw-outline")+'</section>'
     def world_hero(u):
         role=role_label(u)
-        heading=role[0] if role else "Мой мир<br>питомцев"
+        heading=role[0] if role else "Мой мир<br> питомцев"
         desc=role[1]+". Общайтесь с сообществом, управляйте своей работой и делитесь опытом." if role else "Сообщество заботливых хозяев. Делитесь историями, получайте советы, участвуйте в событиях и находите вдохновение."
         publish="/community-new/feed#cw-compose" if demo(u) else "/feed" if u else "/demo-roles"
         actions=a(publish,"Создать запись","cw-btn","CREATOR")
@@ -102,16 +109,25 @@ def install(m,demo_path,task_counts,enter):
         return '<section class="cw-card cw-span3 cw-small '+cls+'"><div class="cw-module-heading"><span class="cw-icon">'+m.icon(ico)+'</span><div><h2>'+esc(t)+'</h2><p>'+esc(desc)+'</p></div></div>'+content+'</section>'
     def world(u):
         role=role_label(u)
+        booking_items=[];event_items=[];article_items=[]
+        if demo(u):
+            with m.db() as c:
+                booking_rows=c.execute("SELECT b.date,b.slot,s.title FROM bookings b JOIN services s ON s.id=b.service WHERE (b.buyer=? OR b.provider=?) AND b.status IN ('new','accepted') AND b.date>=? ORDER BY b.date,b.slot LIMIT 2",(u["id"],u["id"],date.today().isoformat())).fetchall()
+                events=c.execute("SELECT r.title FROM records r JOIN users u ON u.id=r.uid WHERE u.role='organizer' AND r.kind='event' ORDER BY r.id DESC LIMIT 2").fetchall()
+                articles=c.execute("SELECT r.title FROM records r JOIN users u ON u.id=r.uid WHERE u.role='doctor' AND r.kind='article' ORDER BY r.id DESC LIMIT 2").fetchall()
+            booking_items=[("/bookings",str(x["date"])[8:10]+"."+str(x["date"])[5:7]+" · "+x["slot"]+" · "+x["title"],"EVENT") for x in booking_rows]
+            event_items=[("/?view=events",x["title"],"EVENT") for x in events]
+            article_items=[("/structure/journal?edition=expert",x["title"],"EDU") for x in articles]
         b='<div class="cw-grid cw-world-grid"><div class="cw-span8">'+world_hero(u)+'</div><div class="cw-span4">'+profile_card(u)+'</div>'
         b+='<section class="cw-card cw-span6 cw-world-feed">'+title("Лента клуба","/community-new/feed","Перейти в ленту →")+'<p>Свежие записи от участников сообщества</p><div class="cw-post-grid">'+posts(u,"world",2,compact=True)+'</div></section>'
         b+='<section class="cw-card cw-span6 cw-world-habitat"><div><h2>Подобрать домик /<br>3D-пространство</h2><p>Соберите пространство для питомца в интерактивном 3D-конструкторе.</p>'+a("/my-home","Открыть 3D →","cw-btn")+'</div><div class="cw-habitat-art"><img src="/community-art/habitat" alt="Иллюстрация комплекса с колесом и домиком"><span class="cw-habitat-caption">3D-конструктор</span></div></section>'
         if role:
             heading,desc,action,url,ico=role
-            b+=small_module(action,"Ваши рабочие инструменты.",ico,world_linklist([(url,action,ico),("/cabinet","Рабочий кабинет","USER")]))
+            b+=small_module(action,"Ваши рабочие инструменты.",ico,world_linklist(booking_items if url=="/bookings" and booking_items else [(url,action,ico),("/cabinet","Рабочий кабинет","USER")]))
         else:
-            b+=small_module("Записи к ветеринару","Онлайн-запись и консультации.","VET",world_linklist([("/bookings","Мои записи","EVENT"),("/catalog?role=doctor","Найти специалиста","VET")]))
-        b+=small_module("События недели","Встречи, эфиры и активности.","EVENT",world_linklist([("/?view=events","Календарь мероприятий","EVENT"),("/structure/club?filter=events","Обсуждения событий","CHAT")]))
-        b+=small_module("Полезные статьи","Советы по уходу и обустройству.","EDU",world_linklist([("/?view=academy","Академия","EDU"),("/structure/journal?edition=expert","Советы специалистов","VET")]))
+            b+=small_module("Записи к ветеринару","Онлайн-запись и консультации.","VET",world_linklist(booking_items or [("/bookings","Мои записи","EVENT"),("/catalog?role=doctor","Найти специалиста","VET")]))
+        b+=small_module("События недели","Встречи, эфиры и активности.","EVENT",world_linklist(event_items or [("/?view=events","Календарь мероприятий","EVENT"),("/structure/club?filter=events","Обсуждения событий","CHAT")]))
+        b+=small_module("Полезные статьи","Советы по уходу и обустройству.","EDU",world_linklist(article_items or [("/?view=academy","Академия","EDU"),("/structure/journal?edition=expert","Советы специалистов","VET")]))
         b+=small_module("Товары для вашего питомца","Домики, колёса, модули.","SHOP",'<div class="cw-market-art"><img src="/editorial-photo" alt="Изделие LEGREENGO" loading="lazy">'+a("/?view=directory","В каталог →","cw-btn")+'</div>',"cw-small-market")
         if role:
             b+='<section class="cw-card cw-span12 cw-role-tools">'+title("Ваши инструменты","/cabinet","Все инструменты →")+'<div class="cw-role-grid">'+''.join(a(url,t,"cw-tool",ico) for ico,t,url in m.QUICK[u["role"]])+'</div></section>'
