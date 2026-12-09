@@ -782,12 +782,28 @@ def install(m):
     def nav_mobile():
         area=nav_area()
         return '<nav class="lg-mobile-nav" aria-label="Основное меню">'+''.join(primary_link(key,"ID" if key=="profile" else label,url,area==key,"lg-mobile-item") for key,ico,label,url in nav_primary())+'</nav>'
+    def demo_banner(u):
+        return '<div class="demo-strip"><span>Демо · '+m.s(NAMES.get(u["role"],("",""))[1])+'</span><a href="/demo-roles">Сменить роль →</a></div>'
+    def inner_header(u,current):
+        # The existing desktop sidebar remains; the mobile menu exposes the same routes.
+        # Native details works without the legacy menu script.
+        items=[(ico,label,url) for key,ico,label,url in nav_primary()]
+        items+=nav_tools(u)+[("GRID","Настройки оформления","/community-hub/settings")]
+        if not current and not u:items.append(("USER","Демо-профили","/demo-roles"))
+        seen=set();links=[]
+        for ico,label,url in items:
+            if url in seen:continue
+            seen.add(url)
+            links.append('<a href="'+m.s(url)+'">'+m.icon(ico)+'<span>'+m.s(label)+'</span></a>')
+        bell='<a class="lg-header-bell" href="/community-notifications" aria-label="Уведомления" title="Уведомления"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></a>'
+        menu='<details class="lg-header-menu"><summary aria-label="Все разделы"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></summary><nav aria-label="Все разделы">'+''.join(links)+'</nav></details>'
+        return '<div class="lg-shared-header">'+(demo_banner(u) if current else "")+'<div class="lg-header-row"><a class="lg-header-brand" href="/">Legreengo</a>'+bell+menu+'</div></div>'
     def community_sectionbar(title,u,design,planner=False):
         from urllib.parse import urlencode
         target=request.full_path.rstrip("?")
         toggles=''.join('<a href="/community-design/'+key+'?'+m.s(urlencode({"next":target}))+'"'+(' aria-current="true"' if key==design else '')+'>'+label+'</a>' for key,label in (("editorial","Сообщество"),("world","Мой мир")))
         search='' if planner else '<form class="lg-top-search" action="/structure/atlas" method="get"><input name="q" placeholder="Поиск по разделам…" aria-label="Поиск по разделам"><button type="submit" aria-label="Найти"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></form>'
-        return '<div class="lg-sectionbar"><div class="lg-crumb"><a href="/">'+m.icon("GRID")+'Главная</a><span aria-hidden="true">/</span><span>'+m.s(title)+'</span></div>'+search+'<nav class="lg-switch" aria-label="Оформление ресурса">'+toggles+'</nav></div>'
+        return '<div class="lg-sectionbar"><div class="lg-crumb"><a href="/">'+primary_icon("home")+'Главная</a><span aria-hidden="true">/</span><span>'+m.s(title)+'</span></div>'+search+'<nav class="lg-switch" aria-label="Оформление ресурса">'+toggles+'</nav></div>'
     @app.get("/community-hub/<section>")
     def community_hub(section):
         u=m.fetchuser()
@@ -833,7 +849,7 @@ def install(m):
         if current:
             if request.path=="/" and not request.args.get("view") and archive:
                 body=demo_dashboard(u)+body
-            body='<div class="demo-strip"><span>Демо · '+m.s(NAMES.get(u["role"],("",""))[1])+'</span>'+('<a href="/demo-roles">Сменить роль →</a>' if not inner_nav else "")+'</div>'+body
+            if not inner_nav:body=demo_banner(u)+body
         if request.path=="/" and not request.args.get("view") and archive and (not u or u["role"]=="buyer"):
             body=body.replace('<div class="bento">',flagship_board(u)+'<div class="bento">',1)
         html=original_layout(title,body,office,legacy)
@@ -853,7 +869,8 @@ def install(m):
             if not planner:
                 html=html.replace("</head>",living_palette_assets()+"</head>",1)
         html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 1.1.0</small>",1)
-        html=html.replace('<a class="idtop" href="/id"', '<a class="demotop" href="/demo-roles">'+("Сменить роль" if current else "Демо")+'</a><a class="idtop" href="/id"',1)
+        if not unified:
+            html=html.replace('<a class="idtop" href="/id"', '<a class="demotop" href="/demo-roles">'+("Сменить роль" if current else "Демо")+'</a><a class="idtop" href="/id"',1)
         if motion_page(legacy):
             html=add_motion(html)
             html=html.replace("</head>",'<link rel="stylesheet" href="/motion/lenis.css">'+('<link rel="stylesheet" href="/motion/pet-themes.css"><script src="/motion/pet-themes.js"></script>' if archive and not unified else "")+"</head>",1)
@@ -865,9 +882,15 @@ def install(m):
         if unified:
             scope="planner" if planner and not habitat_panel else "home" if cw_body and not inner_nav else "section"
             html=html.replace("<html",'<html data-community-design="'+design+'" data-community-scope="'+scope+'"'+(' data-lg-habitat="'+habitat+'"' if habitat else ""),1)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-unified.css?v=3.4.4"></head>',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-unified.css?v=3.4.6"></head>',1)
             if inner_nav:
                 html=html.replace("<html",'<html data-lg-navigation="inner"',1)
+                # Retain native elements for existing JS hooks, but remove their visual
+                # and keyboard-accessible duplicate controls from the new public shell.
+                def header_update(match):
+                    return match.group(1)+inner_header(u,current)+'<div class="lg-native-header" hidden inert aria-hidden="true">'+match.group(2)+'</div>'+match.group(3)
+                html,n=re.subn(r"(<header\b[^>]*>)(.*?)(</header>)",header_update,html,count=1,flags=re.S|re.I)
+                if n:html=html.replace("<html",'<html data-lg-header="shared"',1)
             html=html.replace("<html",'<html data-lg-dock="unified"',1)
             html=html.replace("</body>",nav_mobile()+"</body>",1)
         return html
@@ -1097,9 +1120,12 @@ def install(m):
                         page=white_client.get(url,base_url=m.ORIGIN)
                         assert page.status_code==200,(design,url,page.status_code)
                         h=page.get_data(as_text=True)
-                        assert 'data-community-design="'+design+'"' in h and 'class="lg-sectionbar"' in h and "pet-community-unified.css?v=3.4.4" in h,(design,url)
+                        assert 'data-community-design="'+design+'"' in h and 'class="lg-sectionbar"' in h and "pet-community-unified.css?v=3.4.6" in h,(design,url)
                         assert 'class="lg-sectionnav"' not in h and 'class="lg-mobile-nav"' in h,(design,url)
                         assert 'class="lg-primary-nav"' in h,(design,url)
+                        assert 'data-lg-header="shared"' in h and h.count('class="lg-shared-header"')==1,(design,url)
+                        assert 'class="lg-native-header" hidden inert aria-hidden="true"' in h,(design,url)
+                        assert 'class="lg-header-bell"' in h and 'class="demotop"' not in h,(design,url)
                     h=white_client.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
                     assert 'data-community-scope="planner"' in h and 'data-community-design="'+design+'"' in h
                     assert "/motion/pet-community-white.css" not in h and "/motion/pet-motion.js" not in h
@@ -1215,7 +1241,7 @@ def install(m):
                         h=page.get_data(as_text=True)
                         assert page.status_code==200 and 'data-lg-habitat="'+tab+'"' in h,(design,tab)
                         assert 'data-community-scope="section"' in h and 'data-community-design="'+design+'"' in h,(design,tab)
-                        assert "/motion/pet-community-white.css?v=3.4.5" in h and "/motion/pet-community-unified.css?v=3.4.4" in h
+                        assert "/motion/pet-community-white.css?v=3.4.5" in h and "/motion/pet-community-unified.css?v=3.4.6" in h
                         assert "/motion/pet-motion.js" not in h and "/motion/lenis.min.js" not in h,(design,tab)
                         assert 'class="lg-primary-nav"' in h and 'class="lg-mobile-nav"' in h
                     h=cl.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
@@ -1234,6 +1260,12 @@ def install(m):
                             assert page.status_code==200 and 'data-rc-role="'+role+'"' in h,(role,design,url)
                             assert 'data-community-design="'+design+'"' in h and "Студия контента" in h,(role,design,url)
                             assert "Открыть персональный кабинет" not in h and "/demo/profile?edit=1" in h,(role,design,url)
+                        for url in ("/cabinet","/demo/profile?edit=1","/demo/tasks","/demo/publications","/demo/studio","/bookings","/community-notifications","/community-hub/settings"):
+                            page=cl.get(url,base_url=m.ORIGIN)
+                            h=page.get_data(as_text=True)
+                            assert page.status_code==200 and h.count('class="lg-shared-header"')==1,(role,design,url)
+                            assert 'data-lg-header="shared"' in h and 'class="demotop"' not in h,(role,design,url)
+                            assert 'class="lg-header-bell"' in h and h.count('class="lg-mobile-nav"')==1,(role,design,url)
                         edit=cl.get("/demo/profile?edit=1",base_url=m.ORIGIN)
                         assert edit.status_code==200 and "Изменить тестовые сведения" in edit.get_data(as_text=True),(role,design)
                     cl.get("/community-new/editorial",base_url=m.ORIGIN)
@@ -1284,8 +1316,12 @@ def install(m):
                             if not url.startswith("/community-new/"):
                                 assert 'class="lg-sectionnav"' not in h
                                 strip=h.split('class="demo-strip"',1)[1].split('</div>',1)[0]
-                                assert 'Сменить роль' not in strip
-                print("PET DEMO SELFTEST PASS 3.4.5: simplified homepage header, unified outline mobile dock, notification bell and activity overview, direct ID and profile cabinets, role cabinets, content drafts and ownership, habitat tabs themed, planner isolated, unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                                assert strip.count('Сменить роль')==1
+                                assert 'data-lg-header="shared"' in h
+                                assert h.count('class="lg-shared-header"')==1
+                                assert h.count('class="lg-header-bell"')==1 and h.count('class="lg-header-menu"')==1
+                                assert 'class="demotop"' not in h
+                print("PET DEMO SELFTEST PASS 3.4.6: shared inner header, simplified homepage header, unified outline mobile dock, notification bell and activity overview, direct ID and profile cabinets, role cabinets, content drafts and ownership, habitat tabs themed, planner isolated, unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()
