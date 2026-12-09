@@ -973,8 +973,27 @@ def install(m):
                     white_page=white_client.get("/community-new/"+mode,base_url=m.ORIGIN)
                     assert white_page.status_code==200 and 'data-cw-mode="'+mode+'"' in white_page.get_data(as_text=True),mode
                     assert '/motion/pet-community-white.css' in white_page.get_data(as_text=True)
-                assert 'data-cw-mode="journal"' in white_client.get("/",base_url=m.ORIGIN).get_data(as_text=True)
+                # The feed and journal are sections; visiting them must not replace the global design.
+                assert 'data-cw-mode="world"' in white_client.get("/",base_url=m.ORIGIN).get_data(as_text=True)
                 assert white_client.get("/motion/pet-community-white.css",base_url=m.ORIGIN).mimetype=="text/css"
+                assert white_client.get("/motion/pet-community-unified.css",base_url=m.ORIGIN).mimetype=="text/css"
+                assert white_client.get("/community-design/invalid",base_url=m.ORIGIN).status_code==404
+                for target in ("https://example.invalid","//example.invalid","/%2fexample.invalid","/\\example.invalid"):
+                    bad=white_client.get("/community-design/world",query_string={"next":target},base_url=m.ORIGIN)
+                    assert bad.status_code==303 and bad.headers["Location"]=="/",target
+                for design in ("world","editorial"):
+                    page=white_client.get("/community-design/"+design,query_string={"next":"/catalog?role=doctor"},base_url=m.ORIGIN)
+                    assert page.status_code==303 and page.headers["Location"]=="/catalog?role=doctor"
+                    for url in ("/catalog?role=doctor","/feed","/community-new/feed","/community-new/journal","/structure/club","/structure/life","/structure/studio","/structure/journal","/structure/signal","/structure/orbit","/structure/atlas?q=3D","/structure/dispatch","/structure/workshop","/?view=directory","/?view=events","/?view=academy","/?view=chat","/community-editorial/article/wheel","/community-editorial/event/live","/demo-roles"):
+                        page=white_client.get(url,base_url=m.ORIGIN)
+                        assert page.status_code==200,(design,url,page.status_code)
+                        h=page.get_data(as_text=True)
+                        assert 'data-community-design="'+design+'"' in h and 'class="lg-sectionbar"' in h and "pet-community-unified.css?v=3.2" in h,(design,url)
+                    h=white_client.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
+                    assert 'data-community-scope="planner"' in h and 'data-community-design="'+design+'"' in h
+                    assert "/motion/pet-community-white.css" not in h and "/motion/pet-motion.js" not in h
+                    assert 'data-cw-mode="'+design+'"' in white_client.get("/",base_url=m.ORIGIN).get_data(as_text=True)
+                assert 'data-community-design=' not in white_client.get("/appearance",base_url=m.ORIGIN).get_data(as_text=True)
                 for name in ("hero","habitat"):
                     art=white_client.get("/community-art/"+name,base_url=m.ORIGIN)
                     assert art.status_code==200 and art.mimetype=="image/webp" and art.data[:4]==b"RIFF" and art.data[8:12]==b"WEBP",name
@@ -1047,6 +1066,11 @@ def install(m):
                     assert cl.post("/demo-roles",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":role,"csrf":t}).status_code==302
                     world_home=cl.get("/",base_url=m.ORIGIN).get_data(as_text=True)
                     assert 'data-cw-mode="world"' in world_home and m.ROLEBRAND[role] in world_home,role
+                    for url in ("/demo/profile","/demo/tasks","/demo/publications","/bookings"):
+                        page=cl.get(url,base_url=m.ORIGIN)
+                        assert page.status_code==200 and 'data-community-design="world"' in page.get_data(as_text=True), (role,url,page.status_code)
+                    for url in ("/demo/profile","/demo/tasks","/demo/publications"):
+                        assert 'class="lg-content-grid' in cl.get(url,base_url=m.ORIGIN).get_data(as_text=True),(role,url)
                     with cl.session_transaction(base_url=m.ORIGIN) as sess:
                         before=(sess["demo_key"],sess["uid"])
                     editorial_page=cl.get("/community-new/editorial",base_url=m.ORIGIN)
@@ -1055,7 +1079,10 @@ def install(m):
                     with cl.session_transaction(base_url=m.ORIGIN) as sess:
                         assert (sess["demo_key"],sess["uid"])==before,role
                     assert 'data-cw-mode="editorial"' in cl.get("/",base_url=m.ORIGIN).get_data(as_text=True)
-                print("PET DEMO SELFTEST PASS 3.1: avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                    for url in ("/demo/profile","/demo/tasks","/demo/publications","/bookings"):
+                        page=cl.get(url,base_url=m.ORIGIN)
+                        assert page.status_code==200 and 'data-community-design="editorial"' in page.get_data(as_text=True), (role,url,page.status_code)
+                print("PET DEMO SELFTEST PASS 3.2: unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()
