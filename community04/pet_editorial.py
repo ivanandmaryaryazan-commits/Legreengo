@@ -105,10 +105,11 @@ def install(m,demo_path,task_counts,a):
             "3":("Уют начинается<br>с маленьких деталей <em>♡</em>","Домики, колёса, модули и 3D-планировщик для вашего питомца.","/my-home","Открыть 3D →","/community-art/habitat"),
         }
         h,p,url,label,src=slides[slide]
-        count=""
+        caption="Люди, которые любят питомцев"
         if demo(u):
             with m.db() as c:n=c.execute("SELECT count(*) FROM users WHERE login LIKE 'demo_%'").fetchone()[0]
-            count='<span class="ed-community-count">'+str(n)+' тестовых профилей</span>'
+            caption=str(n)+" тестовых профилей"
+        count='<span class="ed-community-social"><img src="/community-editorial/art/community-avatars" width="87" height="34" alt="" aria-hidden="true"><span class="ed-community-count">'+esc(caption)+'</span></span>'
         b='<section class="ed-hero ed-slide-'+slide+'"><div class="ed-hero-copy"><small>СООБЩЕСТВО LEGREENGO</small><h1>'+h+'</h1><p>'+esc(p)+'</p><div class="ed-hero-actions">'+a(url,label,"cw-btn")+count+'</div></div><img class="ed-hero-img" src="'+src+'" alt="Иллюстрация LEGREENGO"><nav class="ed-dots" aria-label="Слайды баннера">'+''.join('<a aria-label="Слайд '+s+'" href="/community-new/editorial?slide='+s+'"'+(' aria-current="true"' if s==slide else '')+'></a>' for s in ("1","2","3"))+'</nav></section>'
         return b
     def topics():
