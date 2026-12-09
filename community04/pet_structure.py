@@ -3,7 +3,7 @@ import json, time
 from datetime import date
 from flask import request, redirect, abort
 
-MODES={"club":"Living Club","life":"Pet Universe","studio":"Community Studio","journal":"Field Notes","signal":"Signal","orbit":"Orbit","atlas":"Atlas","dispatch":"Dispatch","workshop":"Workshop"}
+MODES={"club":"Клуб","journal":"Журнал","signal":"Диалоги"}
 ROLE_NAMES={"buyer":"Владелец питомца","doctor":"Ветеринар / ратолог","clinic":"Ветеринарная клиника","breeder":"Питомник / заводчик","ambassador":"Амбассадор","store":"Магазин / производитель","organizer":"Организатор выставок"}
 DRAWING='<svg class="sl-drawing" viewBox="0 0 300 180" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-label="Условная схема жилища"><path d="M28 105 145 45 274 107 157 166Z M28 105V41L145 1l129 62v44 M145 1v44 M157 166v-62l117-41 M28 41l129 63 M28 105v8l129 61 117-60v-7"/><path d="M57 99V65l43-22 41 20v33l-43 22Z M57 65l41 20 43-22 M98 85v33 M57 65l21-29 63 27-43 22Z M73 105V92q5-10 12 5v14"/><ellipse cx="207" cy="91" rx="25" ry="33" transform="rotate(-22 207 91)"/><ellipse cx="207" cy="91" rx="18" ry="25" transform="rotate(-22 207 91)"/><path d="M207 58v-11m0 77v14m-20 1h40M162 136l30-15 35 17-30 15z" /><circle cx="145" cy="45" r="3" fill="var(--sl-accent)"/></svg>'
 
@@ -17,7 +17,7 @@ def install(m,demo_path,task_counts,enter):
     def section(title,url=None,label="Все →"):
         return '<div class="sl-section"><h2>'+esc(title)+'</h2>'+(a(url,label) if url else '')+'</div>'
     def tabs(mode):
-        return '<nav class="sl-tabs" aria-label="Структура главной">'+''.join('<a href="/structure/'+k+'"'+(' aria-current="page"' if k==mode else '')+'>'+v+'</a>' for k,v in MODES.items())+a("/?classic=1","Классическая")+'</nav>'
+        return '<nav class="sl-tabs" aria-label="Структура главной">'+''.join('<a href="/structure/'+k+'"'+(' aria-current="page"' if k==mode else '')+'>'+v+'</a>' for k,v in MODES.items())+a("/","Главная")+'</nav>'
     def nav(rows):
         return '<div class="sl-nav">'+''.join(a(url,title,"sl-navlink",ico) for ico,title,url in rows)+'</div>'
     def demo_entry(mode,role="buyer"):
@@ -31,13 +31,13 @@ def install(m,demo_path,task_counts,enter):
         t="/demo/tasks" if demo_path() else "/cabinet"
         rows={
             "club":[("CLUB","Лента","/structure/club"),("GRID","Найти","/?view=directory"),("CREATOR","Создать",p),("CHAT","Чаты","/?view=chat"),("USER","Профиль","/id")],
-            "life":[("PET","Мой мир","/structure/life"),("VET","Вет","/catalog?role=doctor"),("SPACE","Жилище","/my-home"),("CLUB","Клуб","/structure/club"),("USER","Профиль","/id")],
-            "studio":[("GRID","Мой день","/structure/studio"),("EVENT","Дела",t),("CREATOR","Создать",p),("CHAT","Чаты","/?view=chat"),("CLUB","Клуб","/structure/club")],
+            "life":[("PET","Мой мир","/living/care"),("VET","Вет","/catalog?role=doctor"),("SPACE","Жилище","/my-home"),("CLUB","Клуб","/structure/club"),("USER","Профиль","/id")],
+            "studio":[("GRID","Мой день","/living/pro"),("EVENT","Дела",t),("CREATOR","Создать",p),("CHAT","Чаты","/?view=chat"),("CLUB","Клуб","/structure/club")],
             "journal":[("EDU","Журнал","/structure/journal"),("CLUB","Клуб","/structure/club"),("CREATOR","Создать",p),("EVENT","События","/?view=events"),("USER","Профиль","/id")],
-            "signal":[("CHAT","Диалоги","/structure/signal"),("EVENT","Записи","/bookings"),("GRID","Сервисы","/structure/orbit"),("CLUB","Клуб","/structure/club"),("USER","ID","/id")],
-            "orbit":[("GRID","Карта","/structure/orbit"),("PET","Питомцы","/my-home?tab=pets"),("VET","Вет","/catalog?role=doctor"),("CLUB","Клуб","/structure/club"),("USER","ID","/id")]
+            "signal":[("CHAT","Диалоги","/structure/signal"),("EVENT","Записи","/bookings"),("GRID","Сервисы","/living/discover"),("CLUB","Клуб","/structure/club"),("USER","ID","/id")],
+            "orbit":[("GRID","Карта","/living/discover"),("PET","Питомцы","/my-home?tab=pets"),("VET","Вет","/catalog?role=doctor"),("CLUB","Клуб","/structure/club"),("USER","ID","/id")]
         }
-        return '<nav class="sl-dock" aria-label="Главные разделы">'+''.join(a(url,title,"sl-dock-item"+(" active" if i==0 else ""),ico) for i,(ico,title,url) in enumerate(rows.get(mode,[("GRID","Обзор","/structure/"+mode),("CLUB","Клуб","/structure/club"),("PET","Питомцы","/structure/life"),("CHAT","Диалоги","/structure/signal"),("USER","ID","/id")])) )+'</nav>'
+        return '<nav class="sl-dock" aria-label="Главные разделы">'+''.join(a(url,title,"sl-dock-item"+(" active" if i==0 else ""),ico) for i,(ico,title,url) in enumerate(rows.get(mode,[("GRID","Обзор","/structure/"+mode),("CLUB","Клуб","/structure/club"),("PET","Питомцы","/living/care"),("CHAT","Диалоги","/structure/signal"),("USER","ID","/id")])) )+'</nav>'
     @app.post("/structure/enter")
     def structure_enter():
         mode=request.form.get("mode","");role=request.form.get("role","")
@@ -122,7 +122,7 @@ def install(m,demo_path,task_counts,enter):
         if demo_path() and u:
             b+='<details class="sl-compose"><summary>＋ Новая публикация</summary>'+m.form("/structure/publish",m.area("История","body"),"Опубликовать")+'</details>'
         else:b+=demo_entry("club") if not u else a("/feed","Опубликовать в клубе","sl-primary")
-        b+='<div class="sl-filters">'+''.join('<a href="/structure/club?filter='+k+'"'+(' aria-current="true"' if f==k else '')+'>'+v+'</a>' for k,v in (("all","Все"),("owners","Владельцы"),("experts","Эксперты"),("events","События"),("saved","Сохранённое")))+'</div>'+posts(u,f)+'</section><aside class="sl-feedside"><div class="sl-darkpanel"><small>Мой питомец</small><h2>Всё под лапкой.</h2><p>Карточки, дневник, уход и планы жилища.</p>'+a("/structure/life","Мир питомца ↗","sl-ghost")+'</div>'+section("Мои инструменты")+nav(tools(u))+section("Встречаемся")+'<p>Выставки и образовательные встречи.</p>'+a("/?view=events","Все события →")+section("Нужен специалист?")+a("/catalog?role=doctor","Найти врача ↗","sl-ghost")+'</aside></div>'
+        b+='<div class="sl-filters">'+''.join('<a href="/structure/club?filter='+k+'"'+(' aria-current="true"' if f==k else '')+'>'+v+'</a>' for k,v in (("all","Все"),("owners","Владельцы"),("experts","Эксперты"),("events","События"),("saved","Сохранённое")))+'</div>'+posts(u,f)+'</section><aside class="sl-feedside"><div class="sl-darkpanel"><small>Мой питомец</small><h2>Всё под лапкой.</h2><p>Карточки, дневник, уход и планы жилища.</p>'+a("/living/care","Мир питомца ↗","sl-ghost")+'</div>'+section("Мои инструменты")+nav(tools(u))+section("Встречаемся")+'<p>Выставки и образовательные встречи.</p>'+a("/?view=events","Все события →")+section("Нужен специалист?")+a("/catalog?role=doctor","Найти врача ↗","sl-ghost")+'</aside></div>'
         return b
     def life(u):
         pets=[]
@@ -131,7 +131,7 @@ def install(m,demo_path,task_counts,enter):
         chosen=request.args.get("pet","");pet=next((x for x in pets if str(x["id"])==chosen),pets[0] if pets else None)
         label=esc(pet["name"]) if pet else "Мой питомец"
         desc=esc(pet["animal"]) if pet else "Карточка, уход и история"
-        b='<div class="sl-lifegrid"><section><div class="sl-pets">'+''.join('<a href="/structure/life?pet='+str(x["id"])+'"'+(' aria-current="true"' if pet and x["id"]==pet["id"] else '')+'>'+esc(x["name"])+'</a>' for x in pets)+a("/my-home?tab=pets","＋ Питомцы")+'</div><div class="sl-pethero"><div><small>Мой питомец / Pet ID</small><h1>'+label+'</h1><p>'+desc+'</p>'+a("/my-home?tab=pets","Открыть профиль ↗","sl-primary")+'</div><div class="sl-petart">'+m.icon("PET")+'</div></div>'
+        b='<div class="sl-lifegrid"><section><div class="sl-pets">'+''.join('<a href="/living/care?pet='+str(x["id"])+'"'+(' aria-current="true"' if pet and x["id"]==pet["id"] else '')+'>'+esc(x["name"])+'</a>' for x in pets)+a("/my-home?tab=pets","＋ Питомцы")+'</div><div class="sl-pethero"><div><small>Мой питомец / Pet ID</small><h1>'+label+'</h1><p>'+desc+'</p>'+a("/my-home?tab=pets","Открыть профиль ↗","sl-primary")+'</div><div class="sl-petart">'+m.icon("PET")+'</div></div>'
         if not u:b+=demo_entry("life")
         b+='<div class="sl-lifeactions">'+''.join(a(url,title,"sl-lifeaction",ico) for ico,title,url in [("VET","Записаться","/catalog?role=doctor"),("CARE","Дневник","/workspace?section=care" if u and u["role"]=="buyer" else "/my-home?tab=pets"),("SPACE","Жилище","/my-home"),("PET","Добавить","/my-home?tab=pets")])+'</div>'+section("Жизнь по дням","/demo/tasks" if demo_path() else "/cabinet")+'<div class="sl-timeline"><small>Общие дела вашего профиля</small>'+task_list(task_rows(u),"life")+'</div></section><aside class="sl-liferight"><div class="sl-panel"><small>Проект / условная схема</small><h2>Дом питомца</h2>'+DRAWING+a("/my-home","Открыть 3D ↗","sl-ghost")+'</div><div class="sl-panel">'+section("Записи","/bookings")+ '<p>Консультации и посещения.</p>'+a("/bookings","Мои записи ↗","sl-ghost")+'</div><div class="sl-panel"><h3>Для моего питомца</h3><p>Подборки из клуба и идеи обустройства.</p>'+a("/structure/club","Открыть клуб ↗","sl-ghost")+'</div></aside></div>'+section("Из сообщества","/structure/club","В клуб →")+posts(u,limit=1)
         return b
@@ -220,16 +220,16 @@ def install(m,demo_path,task_counts,enter):
       "community":("CLUB","Сообщество","Лента и разговоры",[("CLUB","Клуб","/structure/club"),("CHAT","Диалоги","/structure/signal"),("EDU","Журнал","/structure/journal")]),
       "market":("SHOP","Маркет","Товары и партнёры",[("SHOP","Каталог","/?view=directory"),("BIZ","Бизнес","/?view=business"),("CREATOR","Амбассадоры","/?view=creator")]),
       "learn":("EDU","Развитие","Учёба и идеи",[("EDU","Академия","/?view=academy"),("LAB","Лаборатория","/?view=lab"),("EVENT","События","/?view=events")]),
-      "work":("GRID","Мой день","Личные инструменты",[("GRID","Рабочее пространство","/structure/studio"),("USER","Мой ID","/id"),("PET","Мой питомец","/structure/life")])
+      "work":("GRID","Мой день","Личные инструменты",[("GRID","Рабочее пространство","/living/pro"),("USER","Мой ID","/id"),("PET","Мой питомец","/living/care")])
     }
     def orbit(u):
         zone=request.args.get("zone","habitat")
         if zone not in ZONES:zone="habitat"
         ico,title,desc,rows=ZONES[zone]
         if zone=="work" and u:rows=tools(u)
-        b='<div class="sl-orbithead"><small>LEGREENGO / ЭКОСИСТЕМА</small><h1>Всё связано.</h1><p>Выберите направление на карте сервисов. Это схема возможностей, не географическая карта.</p></div><div class="sl-orbitlayout"><div class="sl-orbitmap"><svg class="sl-orbitlines" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".8"><circle cx="200" cy="200" r="127"/><circle cx="200" cy="200" r="83" stroke-dasharray="3 5"/><path d="M200 200V42 M200 200 348 115 M200 200 348 285 M200 200V358 M200 200 52 285 M200 200 52 115"/></g></svg><a class="sl-orbitcenter" href="/structure/life">'+m.icon("PET")+'<b>Pet ID</b><small>Мой мир</small></a>'
+        b='<div class="sl-orbithead"><small>LEGREENGO / ЭКОСИСТЕМА</small><h1>Всё связано.</h1><p>Выберите направление на карте сервисов. Это схема возможностей, не географическая карта.</p></div><div class="sl-orbitlayout"><div class="sl-orbitmap"><svg class="sl-orbitlines" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".8"><circle cx="200" cy="200" r="127"/><circle cx="200" cy="200" r="83" stroke-dasharray="3 5"/><path d="M200 200V42 M200 200 348 115 M200 200 348 285 M200 200V358 M200 200 52 285 M200 200 52 115"/></g></svg><a class="sl-orbitcenter" href="/living/care">'+m.icon("PET")+'<b>Pet ID</b><small>Мой мир</small></a>'
         for i,(k,(ic,t,d,links)) in enumerate(ZONES.items()):
-            b+='<a class="sl-node sl-node-'+str(i)+(' selected' if k==zone else '')+'" href="/structure/orbit?zone='+k+'"'+(' aria-current="true"' if k==zone else '')+'>'+m.icon(ic)+'<b>'+t+'</b><small>'+d+'</small></a>'
+            b+='<a class="sl-node sl-node-'+str(i)+(' selected' if k==zone else '')+'" href="/living/discover?zone='+k+'"'+(' aria-current="true"' if k==zone else '')+'>'+m.icon(ic)+'<b>'+t+'</b><small>'+d+'</small></a>'
         b+='</div><div class="sl-orbitdetail"><div class="sl-orbitnumber">0'+str(list(ZONES).index(zone)+1)+' / 06</div>'+m.icon(ico)+'<h2>'+title+'</h2><p>'+desc+'</p>'+nav(rows)+'</div></div><div class="sl-orbitbottom"><span>Нужный сервис — в один переход.</span>'+a("/structure","Другие структуры ↗")+'</div>'
         return b
 
@@ -268,13 +268,10 @@ def install(m,demo_path,task_counts,enter):
 
     @app.get("/structure")
     def structure_index():
-        b='<div class="sl-root sl-club"><small>Structure Lab / 0.9.3</small><h1>Девять способов жить в Community.</h1><p><a class="sl-primary" href="/living">Living System 1.0 · новая единая система ↗</a></p><p>Структуры независимы от цветовых тем. Данные и аккаунты общие.</p><div class="sl-choice">'
-        for key,title,desc in [("club","Living Club","Лента, публикации, общение"),("life","Pet Universe","Питомцы, события, жилище"),("studio","Community Studio","Дела, расписание, рабочие инструменты"),("journal","Field Notes","Журнал, рубрики, редакционные материалы"),("signal","Signal","Личные диалоги, поиск собеседников"),("orbit","Orbit","Карта экосистемы и направлений"),("atlas","Atlas","Поисковый указатель сервисов"),("dispatch","Dispatch","Хронология событий"),("workshop","Workshop","Маршрут создания жилища")]:
-            b+='<a class="sl-choicecard sl-'+key+'" href="/structure/'+key+'"><small>'+key+'</small><h2>'+title+'</h2><p>'+desc+'</p><span>Открыть ↗</span></a>'
-        return m.layout("Структура",b+'</div>'+a("/appearance","Цветовые темы →")+'</div>')
+        return redirect("/")
     @app.get("/structure/<mode>")
     def structure(mode):
         if mode not in MODES:abort(404)
         u=m.fetchuser()
-        b='<div class="sl-root sl-'+mode+'" data-structure="'+mode+'">'+tabs(mode)+{"club":club,"life":life,"studio":studio,"journal":journal,"signal":signal,"orbit":orbit,"atlas":atlas,"dispatch":dispatch,"workshop":workshop}[mode](u)+dock(mode)+'</div>'
+        b='<div class="sl-root sl-'+mode+'" data-structure="'+mode+'">'+tabs(mode)+{"club":club,"journal":journal,"signal":signal}[mode](u)+dock(mode)+'</div>'
         return m.layout(MODES[mode],b)

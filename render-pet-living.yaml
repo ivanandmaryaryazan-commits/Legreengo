@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: pet-living
+    runtime: python
+    plan: free
+    region: frankfurt
+    repo: https://github.com/ivanandmaryaryazan-commits/Legreengo
+    branch: living-clean
+    autoDeployTrigger: off
+    buildCommand: >-
+      mkdir -p community04 && python -c 'import os,pathlib; pathlib.Path("community04/app.py").write_text(os.environ["COMMUNITY_SERVER"],encoding="utf-8")' && python -m py_compile community04/app.py community04/pet_demo_roles.py community04/pet_living.py community04/pet_structure.py && pip install Flask==3.1.2 gunicorn==23.0.0
+    startCommand: gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT --chdir community04 app:app
+    healthCheckPath: /health
+    envVars:
+      - key: GUNICORN_CMD_ARGS
+        value: --config python:pet_demo_gunicorn
+      - key: COMMUNITY_SERVER
+        fromService:
+          type: web
+          name: pet-community
+          envVarKey: COMMUNITY_SERVER
+      - key: HOME_UI
+        fromService:
+          type: web
+          name: pet-community
+          envVarKey: HOME_UI
+      - key: EDITORIAL_HERO
+        fromService:
+          type: web
+          name: pet-community
+          envVarKey: EDITORIAL_HERO
+      - key: EDITORIAL_TILES
+        fromService:
+          type: web
+          name: pet-community
+          envVarKey: EDITORIAL_TILES
+      - key: EDITORIAL_PHOTO
+        fromService:
+          type: web
+          name: pet-community
+          envVarKey: EDITORIAL_PHOTO
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: SESSION_SECRET
+        generateValue: true

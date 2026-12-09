@@ -1,0 +1,2 @@
+# Living Clean 1.1
+Separate branch and separate Render web service. Only Living System visual identity, three role-aware shells, club, journal, conversations and all original functional services. No archived themes or structure gallery available to users. No prior database or session copied. Code and editorial assets referenced through Render Blueprint; legacy content dependency remains. New generated admin and session credentials. Free instance, separate temporary data. Main branch and existing service untouched. Approval and actual deployment pending.
