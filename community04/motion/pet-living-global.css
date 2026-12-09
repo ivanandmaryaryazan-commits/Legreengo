@@ -1,6 +1,6 @@
 /* Living System 1.1 — shared product shell, scoped to native public pages.
    Archive studies, office and planner working surface are deliberately isolated. */
-html[data-living-system]{color-scheme:light;--ls-paper:#F3EEE3;--ls-ink:#203C32;--ls-accent:#B83C2A;--ls-muted:#53685C;--ls-line:#C9CBBE;--ls-surface:#FCF8F0;--ls-soft:#E1E5D7;--ls-on:#FFF8EE;--ls-radius:6px;--ls-space:4px}
+html[data-living-system]{color-scheme:light;--ls-paper:#F6F1E8;--ls-ink:#31463D;--ls-accent:#A84F36;--ls-muted:#626E62;--ls-line:#D8D1C3;--ls-surface:#FFFBF5;--ls-soft:#DDE4D7;--ls-on:#FFFBF5;--ls-radius:6px;--ls-space:4px}
 html[data-living-system="native"],html[data-living-system="legacy"]{--ink:var(--ls-ink);--paper:var(--ls-paper);--line:var(--ls-line);--sage:var(--ls-soft);--accent:var(--ls-accent);--muted:var(--ls-muted)}
 html[data-living-role="pro"]{--ls-paper:#F0F2EE;--ls-surface:#FFFFFF;--ls-line:#CBD4CE;--ls-soft:#E1E8E2}
 html[data-living-system] body.public-body{background:var(--ls-paper);color:var(--ls-ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5}
@@ -68,3 +68,26 @@ html[data-living-system="native"] .lo-root .lo-cta{background:var(--lo-accent);c
 html[data-living-system="legacy"] iframe{max-width:100%;border:0}
 @media(max-width:760px){html[data-living-system="native"] main .card{padding:12px}html[data-living-system="native"] main .demo-task{padding:12px 0}html[data-living-system="native"] main .quickgrid>a,html[data-living-system="native"] main .servicegrid>a{padding:10px}html[data-living-system="native"] main .demo-metrics a{padding:10px}html[data-living-system="native"] main .demo-metrics a:nth-child(2n){border-right:0}html[data-living-system="native"] .lo-root{padding:10px 0 82px}.ls-context{gap:6px;margin-bottom:12px}.ls-context .ls-contextlinks{gap:8px;justify-content:space-between}.ls-context .ls-home{font-size:11px}.ls-contextlinks a{font-size:11px}.ls-context .ls-system-link{display:none}}
 @media(prefers-reduced-motion:reduce){html[data-living-system] .ls-context *,html[data-living-system] .lo-root *{animation:none!important;transition:none!important}}
+
+/* Living Cozy shared surfaces; don't restyle planner internals or office. */
+html[data-living-role="pro"]{--ls-paper:#F1F2EC;--ls-surface:#FFFCF6;--ls-line:#D4D9D0;--ls-soft:#DDE4D7}
+html[data-living-system]{--ls-radius:10px}
+html[data-living-system] .ls-context{border-top:0;border-bottom:1px solid #DED6C9;padding:5px 0 10px}
+html[data-living-system] .ls-context .ls-home:before{background:#87967A}
+html[data-living-system] .navitem.current,html[data-living-system] .sidegroup a.current{box-shadow:none;border-radius:9px;background:var(--ls-soft)}
+html[data-living-system] .demo-strip{border-left:0;border-radius:10px}
+html[data-living-system] .bottomnav .current{background:var(--ls-soft);color:var(--ls-ink)!important;border-radius:10px}
+html[data-living-system] .bottomnav .current svg{color:var(--ls-ink)}
+html[data-living-system="native"]:not([data-living-role="pro"]) main h1:not(.lo-root h1){font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.035em;line-height:1.12}
+html[data-living-system="native"]:not([data-living-role="pro"]) main .sectionhead,html[data-living-system="native"]:not([data-living-role="pro"]) main .sect{border-bottom:0}
+html[data-living-system="native"]:not([data-living-role="pro"]) main .hero:not(#hero),html[data-living-system="native"]:not([data-living-role="pro"]) main .welcome{background:#E9E0D0;border:0;border-radius:16px;padding:22px}
+html[data-living-system="native"] main .btn:not(.out),html[data-living-system="native"] main button:not(.out):not(.dot):not(.next):not(#motion):not(.pet-motion-toggle):not([role="switch"]){border-radius:9px}
+html[data-living-system="native"] main .btn.out,html[data-living-system="native"] main button.out{border-radius:9px}
+html[data-living-system="native"] main .quickgrid,html[data-living-system="native"] main .servicegrid{gap:7px;border:0}
+html[data-living-system="native"] main .quickgrid>a,html[data-living-system="native"] main .servicegrid>a{border:1px solid var(--ls-line);border-radius:10px}
+html[data-living-system="native"] main .demo-role-card{border-radius:14px}
+html[data-living-system="native"] main .demo-role-card.selected{border:2px solid #87967A}
+html[data-living-system="native"] main .demo-task{border-bottom:1px solid #DED6C9}
+html[data-living-system="native"] main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),html[data-living-system="native"] main textarea,html[data-living-system="native"] main select{border-radius:8px}
+html[data-living-system="native"] .lo-root .lo-cta{border-radius:24px}
+html[data-living-system="native"] .lo-pro .lo-cta{border-radius:8px}

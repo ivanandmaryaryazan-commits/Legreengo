@@ -1,4 +1,4 @@
-"""Pet Community 1.1.0: isolated, passwordless demo role switcher."""
+"""Pet Community 1.2.0: isolated, passwordless demo role switcher."""
 import os, re, time, sqlite3, secrets, tempfile, shutil, threading, json, hmac
 from contextlib import contextmanager
 from datetime import date, timedelta
@@ -237,7 +237,7 @@ def install(m):
             return enter(request.form.get("role",""))
         u=m.fetchuser()
         current=u["role"] if demo_path() and u else ""
-        b='<div class="hero"><small>DEMO · 1.1.0</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
+        b='<div class="hero"><small>DEMO · 1.2.0</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
         b+='<div class="demo-role-grid">'
         for role,(name,title) in NAMES.items():
             b+='<section class="demo-role-card'+(' selected' if role==current else '')+'"><div class="demo-role-head"><span class="service-icon" style="background:'+m.COLORS.get(m.ROLEICON[role],"#e1e9dc")+'">'+m.icon(m.ROLEICON[role])+'</span><div><h2>'+m.s(title)+'</h2><small>'+m.s(name)+'</small></div></div><div class="demo-login">Логин: <code>demo_'+role+'</code><br>Пароль: <code>'+DEMO_PASSWORD+'</code></div>'+m.form("/demo-roles",'<input type="hidden" name="role" value="'+role+'">',"Выбран" if role==current else "Войти без пароля")+'</section>'
@@ -459,13 +459,13 @@ def install(m):
         b='<div class="ls-context" aria-label="Living System"><a class="ls-home" href="/">legreengo.</a><div class="ls-contextlinks">'
         for key,label in urls:
             b+='<a href="/living/'+key+'">'+label+'</a>'
-        b+='<a href="/structure/club">Клуб</a><a href="/structure/signal">Диалоги</a></div><a class="ls-system-link" href="/living/system">Living 1.1</a></div>'
+        b+='<a href="/structure/club">Клуб</a><a href="/structure/signal">Диалоги</a></div><a class="ls-system-link" href="/living/system">Living Cozy 1.2</a></div>'
         return b
     def living_legacy_style(html):
         # srcdoc is already isolated by the original iframe sandbox. Add only a
         # constant stylesheet, preserving every attribute, script and sandbox flag.
         import html as html_lib
-        css="/* Styling of the isolated original demo document; no script or storage changes. */\n:root{--ink:#203C32;--paper:#F3EEE3;--line:#C9CBBE;--sage:#E1E5D7;--accent:#B83C2A;--muted:#53685C;--bg:#F3EEE3;--surface:#FCF8F0;color-scheme:light}\nbody{background:#F3EEE3!important;color:#203C32;font-family:system-ui,-apple-system,\"Segoe UI\",sans-serif}\nh1,h2,h3{letter-spacing:-.025em;font-weight:600}h1{line-height:1.1}\n.card,.panel,.service,.tile,.box-card,.post,.profile-card,.dialog-card{background:#FCF8F0!important;border-color:#C9CBBE!important;border-radius:6px!important;box-shadow:none!important;color:#203C32}\ninput:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select{background:#FCF8F0;border-color:#C9CBBE;border-radius:4px;color:#203C32}\nbutton.primary,.btn.primary,.btn:not(.out):not(.secondary),button[type=submit]{background:#203C32;color:#FFF8EE;border-color:#203C32;border-radius:4px}\n.tag,.chip{background:#E1E5D7;color:#203C32;border-radius:3px}\n:focus-visible{outline:2px solid #B83C2A;outline-offset:3px}\n"
+        css="/* Styling of the isolated original demo document; no script or storage changes. */\n:root{--ink:#31463D;--paper:#F6F1E8;--line:#D8D1C3;--sage:#DDE4D7;--accent:#A84F36;--muted:#626E62;--bg:#F6F1E8;--surface:#FFFBF5;color-scheme:light}\nbody{background:#F6F1E8!important;color:#31463D;font-family:system-ui,-apple-system,\"Segoe UI\",sans-serif}\nh1,h2,h3{letter-spacing:-.025em;font-weight:600}h1{line-height:1.1}\n.card,.panel,.service,.tile,.box-card,.post,.profile-card,.dialog-card{background:#FFFBF5!important;border-color:#D8D1C3!important;border-radius:6px!important;box-shadow:none!important;color:#31463D}\ninput:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select{background:#FFFBF5;border-color:#D8D1C3;border-radius:4px;color:#31463D}\nbutton.primary,.btn.primary,.btn:not(.out):not(.secondary),button[type=submit]{background:#31463D;color:#FFFBF5;border-color:#31463D;border-radius:4px}\n.tag,.chip{background:#DDE4D7;color:#31463D;border-radius:3px}\n:focus-visible{outline:2px solid #A84F36;outline-offset:3px}\n"
         def update(match):
             doc=html_lib.unescape(match.group(3))
             if "</head>" not in doc.lower() or 'id="living-legacy-style"' in doc:return match.group(0)
@@ -501,7 +501,7 @@ def install(m):
             html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-living-global.css"></head>',1)
             if public_kind=="legacy":
                 html=living_legacy_style(html)
-        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 1.1.0</small>",1)
+        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 1.2.0</small>",1)
         html=html.replace('<a class="idtop" href="/id"', '<a class="demotop" href="/demo-roles">'+("Сменить роль" if current else "Демо")+'</a><a class="idtop" href="/id"',1)
         if motion_page(legacy):
             html=add_motion(html)
@@ -515,7 +515,7 @@ def install(m):
             if demo_path() and u:
                 personal=m.navitem("USER","Мой профиль","/demo/profile")+m.navitem("EVENT","Мои дела","/demo/tasks")+m.navitem("CLUB","Мои публикации","/demo/publications")
                 html=html.replace('<div class="navcaption">',personal+'<div class="navcaption">',1)
-            html=html.replace("</aside>",m.navitem("USER","Демо · Сменить роль" if demo_path() else "Демо-профили","/demo-roles")+(m.navitem("PET","Living System · 1.0","/living") if motion_page() else "")+('<button type="button" class="pet-motion-toggle out" data-pet-motion-toggle aria-pressed="true">Эффекты: вкл.</button>' if motion_page() else "")+"</aside>",1)
+            html=html.replace("</aside>",m.navitem("USER","Демо · Сменить роль" if demo_path() else "Демо-профили","/demo-roles")+(m.navitem("PET","Мой маленький мир","/living") if motion_page() else "")+('<button type="button" class="pet-motion-toggle out" data-pet-motion-toggle aria-pressed="true">Эффекты: вкл.</button>' if motion_page() else "")+"</aside>",1)
         return html
     m.navigation=navigation
     def identity():
@@ -645,6 +645,8 @@ def install(m):
                     assert other.get("/living/"+shell,base_url=m.ORIGIN).status_code==200
                 assert other.get("/motion/pet-living.css",base_url=m.ORIGIN).mimetype=="text/css"
                 assert "Найти врача" in other.get("/living/discover?intent=help",base_url=m.ORIGIN).get_data(as_text=True)
+                assert "Большое счастье." in default_page and "Рады видеть вас дома!" in default_page
+                assert b"#F6F1E8" in other.get("/motion/pet-living-global.css",base_url=m.ORIGIN).data
                 assert other.post("/living/task/1",base_url=m.ORIGIN,data={"shell":"care","status":"done"}).status_code==403
                 assert other.get("/motion/pet-structure.css",base_url=m.ORIGIN).mimetype=="text/css"
                 assert other.post("/structure/publish",base_url=m.ORIGIN,data={"body":"not allowed"}).status_code==403
@@ -672,7 +674,7 @@ def install(m):
                     assert c.execute("SELECT count(*) FROM users").fetchone()[0]==0
                 t=token("/login?role=doctor")
                 assert cl.post("/login",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":"doctor","login":"demo_doctor","password":DEMO_PASSWORD,"csrf":t}).status_code==302
-                print("PET DEMO SELFTEST PASS 1.1.0: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, clean Living System for seven roles, no archived themes or layouts, club, journal and private demo messages, native and legacy shared shell, planner protected, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                print("PET DEMO SELFTEST PASS 1.2.0: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, Cozy Living System for seven roles, no archived themes or layouts, club, journal and private demo messages, native and legacy shared shell, planner protected, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()

@@ -64,7 +64,7 @@
       onEnter: batch => {
         if (!active) return;
         // Register event-time tweens with the context so disabling motion restores content.
-        ctx.add(() => G.fromTo(batch,{opacity:0.74,y:offset},{opacity:1,y:0,duration:0.34,stagger:0.035,ease:"power2.out",clearProps:"transform,opacity",overwrite:"auto"}));
+        ctx.add(() => G.fromTo(batch,{opacity:0.74,y:offset},{opacity:1,y:0,duration:0.46,stagger:0.045,ease:"power2.out",clearProps:"transform,opacity",overwrite:"auto"}));
       }
     });
   };
@@ -111,7 +111,7 @@
       }
       animateOnce(document.querySelectorAll(".editorial .tile,.shortcutrow > a,.servicegrid > a"),mobile?6:10);
       animateOnce(document.querySelectorAll(".demo-role-card,.demo-metrics > a,.quickgrid > a"),6);
-      animateOnce(document.querySelectorAll("[data-lo-reveal]"),6);
+      animateOnce(document.querySelectorAll("[data-lo-reveal]"),4);
       animateOnce(document.querySelectorAll(".home-club,.sl-post,.sl-pethero,.sl-focus,.sl-tool,.sl-journalcover,.sl-article,.sl-signalgrid,.sl-orbitdetail,.sl-atlasindex section,.sl-dispatchstream article,.sl-workshopsteps section"),8);
     });
     const nav = document.getElementById("site-nav");

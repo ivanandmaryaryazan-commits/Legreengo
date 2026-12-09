@@ -118,7 +118,7 @@ def install(m,demo_path,task_counts,enter):
         return b or '<p class="sl-muted">В этой подборке пока нет публикаций.</p>'
     def club(u):
         f=request.args.get("filter","all")
-        b='<div class="sl-feedgrid"><section><div class="sl-feedintro"><div><small>Сообщество / 01</small><h1>Маленькие лапки.<br><em>Большой мир.</em></h1><p>Истории, опыт и помощь людей, которые понимают твоего питомца.</p></div>'+a("/feed","Общая лента ↗","sl-ghost")+'</div>'
+        b='<div class="sl-feedgrid"><section><div class="sl-feedintro"><div><small>Сообщество / 01</small><h1>Маленькие лапки.<br><em>Большой мир.</em></h1><p>У каждого питомца своя история. Здесь можно поделиться своей и найти тех, кто вас понимает.</p></div>'+a("/feed","Общая лента ↗","sl-ghost")+'</div>'
         if demo_path() and u:
             b+='<details class="sl-compose"><summary>＋ Новая публикация</summary>'+m.form("/structure/publish",m.area("История","body"),"Опубликовать")+'</details>'
         else:b+=demo_entry("club") if not u else a("/feed","Опубликовать в клубе","sl-primary")
@@ -147,7 +147,7 @@ def install(m,demo_path,task_counts,enter):
         group=request.args.get("edition","all")
         groups={"all":"Все материалы","expert":"Эксперты","home":"Жизнь питомца","event":"События"}
         if group not in groups:group="all"
-        b='<div class="sl-journalmast"><span>LEGREENGO / FIELD NOTES</span><span>Выпуск '+date.today().strftime("%m / %Y")+'</span></div><div class="sl-journalcover"><div class="sl-covercopy"><small>ЖУРНАЛ МАЛЕНЬКИХ ОТКРЫТИЙ</small><h1>Жить.<br><i>Заботиться.</i><br>Узнавать.</h1><p>Истории людей и маленьких питомцев. Опыт, идеи и новые взгляды на привычное.</p>'+a("/structure/club","Присоединиться к обсуждениям ↗","sl-ghost")+'</div><figure><img src="/editorial-photo" alt="Деревянное изделие LEGREENGO"><figcaption>01 / Пространство для жизни</figcaption></figure></div><nav class="sl-journalindex" aria-label="Рубрики">'+''.join('<a href="/structure/journal?edition='+k+'"'+(' aria-current="true"' if k==group else '')+'>'+v+'</a>' for k,v in groups.items())+'</nav>'
+        b='<div class="sl-journalmast"><span>LEGREENGO / ЖУРНАЛ</span><span>Выпуск '+date.today().strftime("%m / %Y")+'</span></div><div class="sl-journalcover"><div class="sl-covercopy"><small>ЖУРНАЛ МАЛЕНЬКИХ ОТКРЫТИЙ</small><h1>Маленькие<br><i>радости.</i><br>Каждый день.</h1><p>Истории людей и маленьких питомцев. Опыт, идеи и новые взгляды на привычное.</p>'+a("/structure/club","Присоединиться к обсуждениям ↗","sl-ghost")+'</div><figure><img src="/editorial-photo" alt="Деревянное изделие LEGREENGO"><figcaption>01 / Пространство для жизни</figcaption></figure></div><nav class="sl-journalindex" aria-label="Рубрики">'+''.join('<a href="/structure/journal?edition='+k+'"'+(' aria-current="true"' if k==group else '')+'>'+v+'</a>' for k,v in groups.items())+'</nav>'
         b+='<div class="sl-journalheading"><h2>Читать сегодня.</h2>'+a("/structure/club","Вся лента ↗")+'</div><div class="sl-articles">'
         rows=[]
         if demo_path() and u:
@@ -184,7 +184,7 @@ def install(m,demo_path,task_counts,enter):
             c.execute("INSERT INTO sl_messages(sender,recipient,body,created) VALUES(?,?,?,?)",(u["id"],peer,body,int(time.time())))
         return redirect("/structure/signal?peer="+str(peer)+"#conversation")
     def signal(u):
-        b='<div class="sl-signalhead"><div><small>COMMUNITY / SIGNAL</small><h1>На связи<span>.</span></h1><p>Личные диалоги между демонстрационными ролями.</p></div>'+a("/bookings","Заявки и записи ↗","sl-ghost")+'</div>'
+        b='<div class="sl-signalhead"><div><small>ЛЮДИ РЯДОМ</small><h1>На связи<span>.</span></h1><p>Личные диалоги между демонстрационными ролями.</p></div>'+a("/bookings","Заявки и записи ↗","sl-ghost")+'</div>'
         if not u or not demo_path():
             b+='<div class="sl-signalempty"><h2>Ваши собеседники</h2><p>Проверьте личную переписку между семью ролями в отдельной тестовой базе. Сообщения не отправляются реальным людям.</p>'
             b+=demo_entry("signal") if not u else a("/demo-roles","Выбрать демо-профиль","sl-primary")
