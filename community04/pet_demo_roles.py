@@ -344,7 +344,7 @@ def install(m):
             return enter(request.form.get("role",""))
         u=m.fetchuser()
         current=u["role"] if demo_path() and u else ""
-        b='<div class="hero"><small>DEMO · 3.0</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
+        b='<div class="hero"><small>DEMO · 3.2</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
         if current:
             b+='<div class="demo-strip"><strong>Сейчас активен: '+m.s(NAMES[current][1])+'</strong><a href="/">Открыть кабинет →</a></div>'
         b+='<div class="demo-role-grid">'
@@ -440,6 +440,7 @@ def install(m):
         b='<div class="hero"><small>МОИ ИНСТРУМЕНТЫ</small><h1>Мои дела</h1><p>'+m.s(NAMES[u["role"]][1])+' · '+str(counts["open"])+' открытых, '+str(counts["done"])+' выполнено</p></div>'
         b+='<div class="spacebar">'+''.join('<a class="'+('on' if f==k else '')+'" href="/demo/tasks?filter='+k+'">'+t+'</a>' for k,t in [("all","Все"),("today","Сегодня / просрочено"),("open","К выполнению"),("progress","В работе"),("done","Выполнено")])+'</div>'
         visible=[t for t in a if f=="all" or (f=="today" and t["due"]<=today and t["status"]!="done") or t["status"]==f]
+        b+='<div class="lg-content-grid lg-task-grid">'
         for t in visible:
             tid=str(t["id"]);over=t["due"]<today and t["status"]!="done"
             b+='<article class="card demo-task"><div class="demo-task-head"><span class="task-priority '+m.s(t["priority"])+'">'+m.s(TASK_PRIORITY[t["priority"]])+'</span>'+m.tag(TASK_STATUS[t["status"]])+'<small>'+("Просрочено · " if over else "Срок · ")+date_label(t["due"])+'</small></div><h2>'+m.s(t["title"])+'</h2><p>'+m.s(t["body"])+'</p><div class="demo-task-actions">'
@@ -450,7 +451,7 @@ def install(m):
             if t["route"] in task_routes:b+=m.link("Открыть раздел",t["route"])
             b+=m.link("Изменить","/demo/tasks/"+tid+"/edit")+'</div></article>'
         if not visible:b+=m.note("В этом списке пока нет дел.")
-        b+=m.panel("Новое дело",task_form("/demo/tasks/new"))
+        b+='</div>'+m.panel("Новое дело",task_form("/demo/tasks/new"))
         return m.layout("Мои дела",b)
     task_routes={t[-1] for items in TASK_DATA.values() for t in items}|{t[-1] for data in DEMO_EXTRA.values() for t in data["tasks"]}
     def task_values():
@@ -505,9 +506,10 @@ def install(m):
         with m.db() as c:
             posts=c.execute("SELECT * FROM posts WHERE uid=? ORDER BY id DESC",(uid,)).fetchall()
         b='<div class="hero"><small>КЛУБ</small><h1>Мои публикации</h1><p>Посты от вашего демонстрационного профиля. Они доступны другим ролям в этой же тестовой базе.</p></div>'+m.panel("Новая публикация",m.form("/demo/publications",m.area("Текст","body"),"Опубликовать"))+m.link("Открыть общую ленту","/feed")
+        b+='<div class="lg-content-grid lg-pub-grid">'
         for p in posts:
             b+=m.panel(time.strftime("%d.%m.%Y",time.localtime(p["created"])),'<p class="pre">'+m.s(p["body"])+'</p>'+m.form("/demo/publications/"+str(p["id"])+"/delete",m.check("Подтверждаю удаление","confirm"),"Удалить"))
-        return m.layout("Мои публикации",b)
+        return m.layout("Мои публикации",b+'</div>')
     @app.post("/demo/publications/<int:pid>/delete")
     def demo_post_delete(pid):
         u=demo_user()
@@ -527,12 +529,12 @@ def install(m):
             return redirect("/demo/profile")
         label,city,bio,details=PROFILE_DATA[role]
         b='<div class="hero"><small>LEGREENGO ID · ДЕМО</small><h1>'+m.s(u["name"])+'</h1><p>'+m.s(label)+' · '+m.s(u["city"])+'</p>'+m.tag("Тестовый профиль")+'</div>'
-        b+=m.panel("О профиле",'<p>'+m.s(u["description"])+'</p>'+''.join(m.row(k,v) for k,v in details)+m.row("Логин","demo_"+role)+m.row("Контакт","demo_"+role+"@example.invalid"))
-        b+=demo_dashboard(u)+m.panel("Изменить тестовые сведения",m.form("/demo/profile",m.field("Имя / название","name",u["name"],"text",'required maxlength="100"')+m.field("Город","city",u["city"],"text",'required maxlength="60"')+m.area("О себе","description",u["description"])))+m.link("Рабочий кабинет","/cabinet")
-        return m.layout("Демо-профиль",b)
+        b+='<div class="lg-content-grid lg-profile-grid"><div>'+m.panel("О профиле",'<p>'+m.s(u["description"])+'</p>'+''.join(m.row(k,v) for k,v in details)+m.row("Логин","demo_"+role)+m.row("Контакт","demo_"+role+"@example.invalid"))
+        b+='</div><div>'+demo_dashboard(u)+'</div><div class="lg-profile-form">'+m.panel("Изменить тестовые сведения",m.form("/demo/profile",m.field("Имя / название","name",u["name"],"text",'required maxlength="100"')+m.field("Город","city",u["city"],"text",'required maxlength="60"')+m.area("О себе","description",u["description"])))+m.link("Рабочий кабинет","/cabinet")
+        return m.layout("Демо-профиль",b+'</div></div>')
     # Locally vendored, pinned GSAP assets; no third-party runtime requests.
     motion_assets=Path(__file__).with_name("motion")
-    motion_files={"gsap.min.js","ScrollTrigger.min.js","pet-motion.js","pet-themes.js","pet-themes.css","lenis.min.js","lenis.css","pet-hairline.js","pet-structure.css","pet-living.css","pet-living-global.css","pet-community-white.css"}
+    motion_files={"gsap.min.js","ScrollTrigger.min.js","pet-motion.js","pet-themes.js","pet-themes.css","lenis.min.js","lenis.css","pet-hairline.js","pet-structure.css","pet-living.css","pet-living-global.css","pet-community-white.css","pet-community-unified.css"}
     hairline_files={"hairline-kernel.js":"kernel.js","hairline-riffle.js":"examples/riffle.js"}
     @app.get("/motion/<name>")
     def motion_asset(name):
@@ -660,7 +662,7 @@ def install(m):
             b+='<a href="/living/'+key+'">'+label+'</a>'
         b+='<a href="/structure/club">Клуб</a><a href="/structure/signal">Диалоги</a></div><a class="ls-system-link" href="/living/system">Living 1.1</a></div>'
         return b
-    def living_legacy_style(html,white=False):
+    def living_legacy_style(html,white=False,design="editorial"):
         # srcdoc is already isolated by the original iframe sandbox. Add only a
         # constant stylesheet, preserving every attribute, script and sandbox flag.
         import html as html_lib
@@ -672,6 +674,10 @@ def install(m):
             _,paper,soft,decor,accent,ink,readable,muted,line=LIVING_PALETTES[living_palette_key()]
             for old,new in (("#F3EEE3",paper),("#203C32",ink),("#C9CBBE",line),("#E1E5D7",soft),("#B83C2A",readable),("#53685C",muted),("#FCF8F0","#FFFFFF"),("#FFF8EE","#FFFFFF")):
                 css=css.replace(old,new)
+        if white:
+            radius="16px" if design=="world" else "20px"
+            pad="14px" if design=="world" else "19px"
+            css+="\nbody{background:"+("#fafcfc" if design=="world" else "#fff")+"!important}.card,.panel,.service,.tile,.box-card,.post,.profile-card,.dialog-card{border:1px solid #e9eef0!important;border-radius:"+radius+"!important;padding:"+pad+";box-shadow:0 3px 12px #25394305!important}button.primary,.btn.primary,.btn:not(.out):not(.secondary),button[type=submit]{background:#00858c!important;color:white!important;border-color:#00858c!important;border-radius:"+("12px" if design=="world" else "100px")+"}a{overflow-wrap:anywhere}input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select{max-width:100%;border-radius:12px;box-sizing:border-box}.tag,.chip{border-radius:100px;color:#007a81}img{max-width:100%;height:auto}@media(max-width:700px){.card,.panel,.post,.profile-card,.dialog-card{padding:12px!important}h1{font-size:clamp(25px,7vw,35px)!important}.tabs,.filters{display:flex;flex-wrap:wrap;gap:6px}}"
         def update(match):
             doc=html_lib.unescape(match.group(3))
             if "</head>" not in doc.lower() or 'id="living-legacy-style"' in doc:return match.group(0)
@@ -679,6 +685,35 @@ def install(m):
             doc=doc[:end]+'<style id="living-legacy-style">'+css+'</style>'+doc[end:]
             return match.group(1)+match.group(2)+html_lib.escape(doc,quote=True)+match.group(2)
         return re.sub(r'''(\bsrcdoc\s*=\s*)(["'])(.*?)\2''',update,html,flags=re.S|re.I)
+    # One presentation preference for all public sections; data and sessions stay unchanged.
+    def community_design():
+        return "world" if request.cookies.get("pet_community_layout_v3","")=="world" else "editorial"
+    @app.get("/community-design/<design>")
+    def choose_community_design(design):
+        from urllib.parse import urlsplit,unquote
+        if design not in ("editorial","world"):abort(404)
+        target=request.args.get("next","/")
+        try:
+            parts=urlsplit(target)
+            decoded=unquote(parts.path)
+            if (not target.startswith("/") or target.startswith("//") or parts.scheme or parts.netloc or
+                not decoded.startswith("/") or decoded.startswith("//") or "\\" in decoded or
+                any(ord(x)<32 or ord(x)==127 for x in target+decoded) or
+                decoded.startswith(("/community-design/","/motion/","/static/",m.STAFF))):
+                target="/"
+        except ValueError:target="/"
+        if target.split("?",1)[0] in ("/community-new/editorial","/community-new/world"):target="/"
+        response=redirect(target,code=303)
+        response.set_cookie("pet_community_layout_v3",design,max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
+        return response
+    def community_sectionbar(title,u,design,planner=False):
+        from urllib.parse import urlencode
+        target=request.full_path.rstrip("?")
+        toggles=''.join('<a href="/community-design/'+key+'?'+m.s(urlencode({"next":target}))+'"'+(' aria-current="true"' if key==design else '')+'>'+label+'</a>' for key,label in (("editorial","Сообщество"),("world","Мой мир")))
+        items=[("CLUB","Лента","/community-new/feed"),("EDU","Журнал","/structure/journal"),("VET","Специалисты","/catalog?role=doctor"),("EVENT","События","/?view=events"),("CHAT","Сообщения","/structure/signal"),("USER","Мой кабинет","/cabinet"),("PET","Питомцы / 3D","/my-home"),("SHOP","Маркет","/?view=directory")]
+        if demo_path() and u:items += [("USER","Мой профиль","/demo/profile"),("EVENT","Мои дела","/demo/tasks"),("CLUB","Мои публикации","/demo/publications")]
+        links=''.join('<a href="'+m.s(url)+'"'+(' aria-current="page"' if request.path==url.split("?",1)[0] and (("?" not in url) or target==url) else '')+'>'+m.icon(ico)+'<span>'+m.s(label)+'</span></a>' for ico,label,url in items)
+        return '<div class="lg-sectionbar"><div class="lg-crumb"><a href="/">'+m.icon("GRID")+'Главная</a><span aria-hidden="true">/</span><span>'+m.s(title)+'</span></div><nav class="lg-switch" aria-label="Оформление ресурса">'+toggles+'</nav><nav class="lg-sectionnav" aria-label="Разделы сообщества">'+links+'</nav></div>'
     def layout(title,body,office=False,legacy=False):
         if office:
             return original_layout(title,body,office,legacy)
@@ -687,11 +722,20 @@ def install(m):
         archive=living_archive()
         planner=living_planner()
         living_body='data-living="' in body
-        new_white='class="cw-root"' in body or (not planner and request.cookies.get("pet_community_layout_v3","")!="legacy" and not request.path.startswith(("/living","/air","/appearance")) and not (request.path=="/" and ("classic" in request.args or "theme" in request.args)) and (not archive or request.path in ("/structure/club","/structure/journal","/structure/signal")))
+        cw_body='class="cw-root"' in body
+        explicit_archive=request.path in ("/appearance","/structure") or request.path.startswith(("/living","/air")) or (request.path=="/" and ("classic" in request.args or "theme" in request.args))
+        unified=cw_body or (request.cookies.get("pet_community_layout_v3","")!="legacy" and not explicit_archive)
+        design=community_design()
+        if cw_body:
+            match=re.search(r'data-cw-mode="(editorial|world)"',body)
+            if match:design=match.group(1)
+        new_white=unified and not planner
         public_kind="planner" if planner else "legacy" if legacy or request.args.get("view") else "native"
-        if not archive and not planner and not living_body:
+        if unified and (not cw_body or 'data-cw-mode="feed"' in body or 'data-cw-mode="journal"' in body):
+            body=community_sectionbar(title,u,design,planner)+body
+        elif not unified and not archive and not planner and not living_body:
             body=living_context(u)+body
-        if not archive and not planner and not new_white:
+        if not archive and not planner and not unified:
             body=living_palette_picker()+body
         if current:
             if request.path=="/" and not request.args.get("view") and archive:
@@ -712,19 +756,23 @@ def install(m):
             html=html.replace("<html","<html"+attrs,1)
             html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-living-global.css"></head>',1)
             if public_kind=="legacy":
-                html=living_legacy_style(html,white=new_white)
+                html=living_legacy_style(html,white=new_white,design=design)
             if not planner:
                 html=html.replace("</head>",living_palette_assets()+"</head>",1)
         html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 1.1.0</small>",1)
         html=html.replace('<a class="idtop" href="/id"', '<a class="demotop" href="/demo-roles">'+("Сменить роль" if current else "Демо")+'</a><a class="idtop" href="/id"',1)
         if motion_page(legacy):
             html=add_motion(html)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/lenis.css">'+('<link rel="stylesheet" href="/motion/pet-themes.css"><script src="/motion/pet-themes.js"></script>' if archive else "")+"</head>",1)
-            if archive:
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/lenis.css">'+('<link rel="stylesheet" href="/motion/pet-themes.css"><script src="/motion/pet-themes.js"></script>' if archive and not unified else "")+"</head>",1)
+            if archive and not unified:
                 html=html.replace('<a class="idtop" href="/id"','<a class="pet-theme-link" href="/appearance" aria-label="Оформление"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3c-.8-.9-.2-2.7 1.3-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/></svg><span>Цвет</span></a><a class="idtop" href="/id"',1)
         if new_white:
             html=html.replace("<html",'<html data-community-brand="white"',1)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=3.1"></head>',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=3.2"></head>',1)
+        if unified:
+            scope="planner" if planner else "home" if cw_body else "section"
+            html=html.replace("<html",'<html data-community-design="'+design+'" data-community-scope="'+scope+'"',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-unified.css?v=3.2"></head>',1)
         return html
     m.layout=layout
     def navigation(u,office):
