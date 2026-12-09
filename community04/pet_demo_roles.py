@@ -706,14 +706,75 @@ def install(m):
         response=redirect(target,code=303)
         response.set_cookie("pet_community_layout_v3",design,max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
         return response
+    # Navigation 3.3: the same five destinations on desktop and mobile.
+    def community_home_route():
+        return (request.path=="/" and not any(k in request.args for k in ("view","classic","theme"))) or request.path in ("/community-new/editorial","/community-new/world")
+    def community_nav_enabled():
+        return request.cookies.get("pet_community_layout_v3","")!="legacy" and not (request.path in ("/appearance","/structure") or request.path.startswith(("/living","/air")) or (request.path=="/" and ("classic" in request.args or "theme" in request.args)))
+    def nav_primary():
+        return [("home","GRID","Главная","/"),("services","GRID","Сервисы","/community-hub/services"),("club","CLUB","Клуб","/community-hub/club"),("chats","CHAT","Чаты","/structure/signal"),("profile","USER","Профиль","/community-hub/profile")]
+    def nav_area():
+        p=request.path;v=request.args.get("view","")
+        if community_home_route():return "home"
+        if p in ("/community-hub/club","/feed","/community-new/feed","/community-new/journal") or p.startswith(("/structure/club","/structure/journal","/community-editorial/article/","/community-editorial/event/")) or (p=="/" and v in ("events","academy")):return "club"
+        if p.startswith("/structure/signal") or (p=="/" and v=="chat"):return "chats"
+        if p.startswith(("/demo/","/demo-roles","/cabinet","/workspace","/id","/login","/register","/community-hub/profile","/community-hub/settings","/bookings")):return "profile"
+        if p=="/my-home" and request.args.get("tab")=="pets":return "profile"
+        return "services"
+    def nav_tools(u):
+        if not u:return []
+        rows=[("USER","Рабочий кабинет","/cabinet")]+list(m.QUICK.get(u["role"],[]))
+        if demo_path():rows += [("EVENT","Мои дела","/demo/tasks"),("CLUB","Мои публикации","/demo/publications")]
+        seen=set();out=[]
+        for ico,label,url in rows:
+            if url in seen or ("(демо)" in label and not demo_path()):continue
+            seen.add(url);out.append((ico,label,url))
+        return out
+    def nav_exact(url):
+        from urllib.parse import urlsplit,parse_qs
+        parts=urlsplit(url)
+        if request.path!=parts.path:return False
+        q=parse_qs(parts.query)
+        if q:return all(request.args.getlist(k)==v for k,v in q.items())
+        return not any(k in request.args for k in ("view","section","tab")) or parts.path in ("/demo/tasks","/demo/publications")
+    def nav_link(ico,label,url,active=False,cls="lg-nav-link"):
+        return '<a class="'+cls+(' lg-active' if active else '')+'" href="'+m.s(url)+'"'+(' aria-current="page"' if active else '')+'>'+m.icon(ico)+'<span>'+m.s(label)+'</span></a>'
+    def nav_sidebar(u):
+        area=nav_area()
+        tools=nav_tools(u)
+        selected=next((url for ico,label,url in tools if nav_exact(url)),None)
+        settings=request.path=="/community-hub/settings"
+        demo_selected=request.path=="/demo-roles"
+        role_label=m.ROLEBRAND.get(u["role"],"Личный кабинет") if u else "Гость"
+        b='<div class="lg-side"><div class="lg-side-identity">'+m.icon("USER")+'<div><b>'+m.s(role_label)+'</b><small>'+("Тестовый профиль" if u and demo_path() else "Личный кабинет" if u else "Сообщество LEGREENGO")+'</small></div></div><div class="lg-side-caption">Основное</div><nav class="lg-primary-nav" aria-label="Основное меню">'
+        b+=''.join(nav_link(ico,label,url,area==key and not selected and not settings and not demo_selected) for key,ico,label,url in nav_primary())+'</nav>'
+        if tools:
+            b+='<div class="lg-side-caption">Мои инструменты</div><nav class="lg-role-nav" aria-label="Инструменты профиля">'+''.join(nav_link(ico,label,url,selected==url) for ico,label,url in tools)+'</nav>'
+        b+='<div class="lg-side-caption">Управление</div><nav class="lg-settings-nav" aria-label="Управление">'+nav_link("GRID","Настройки оформления","/community-hub/settings",settings)
+        if not u or demo_path():b+=nav_link("USER","Сменить роль" if u else "Демо-профили","/demo-roles",demo_selected)
+        return b+'</nav></div>'
+    def nav_mobile():
+        return '<nav class="lg-mobile-nav" aria-label="Основное меню">'+''.join(nav_link(ico,label,url,nav_area()==key,"lg-mobile-item") for key,ico,label,url in nav_primary())+'</nav>'
     def community_sectionbar(title,u,design,planner=False):
         from urllib.parse import urlencode
         target=request.full_path.rstrip("?")
         toggles=''.join('<a href="/community-design/'+key+'?'+m.s(urlencode({"next":target}))+'"'+(' aria-current="true"' if key==design else '')+'>'+label+'</a>' for key,label in (("editorial","Сообщество"),("world","Мой мир")))
-        items=[("CLUB","Лента","/community-new/feed"),("EDU","Журнал","/structure/journal"),("VET","Специалисты","/catalog?role=doctor"),("EVENT","События","/?view=events"),("CHAT","Сообщения","/structure/signal"),("USER","Мой кабинет","/cabinet"),("PET","Питомцы / 3D","/my-home"),("SHOP","Маркет","/?view=directory")]
-        if demo_path() and u:items += [("USER","Мой профиль","/demo/profile"),("EVENT","Мои дела","/demo/tasks"),("CLUB","Мои публикации","/demo/publications")]
-        links=''.join('<a href="'+m.s(url)+'"'+(' aria-current="page"' if request.path==url.split("?",1)[0] and (("?" not in url) or target==url) else '')+'>'+m.icon(ico)+'<span>'+m.s(label)+'</span></a>' for ico,label,url in items)
-        return '<div class="lg-sectionbar"><div class="lg-crumb"><a href="/">'+m.icon("GRID")+'Главная</a><span aria-hidden="true">/</span><span>'+m.s(title)+'</span></div><nav class="lg-switch" aria-label="Оформление ресурса">'+toggles+'</nav><nav class="lg-sectionnav" aria-label="Разделы сообщества">'+links+'</nav></div>'
+        search='' if planner else '<form class="lg-top-search" action="/structure/atlas" method="get"><input name="q" placeholder="Поиск по разделам…" aria-label="Поиск по разделам"><button type="submit" aria-label="Найти"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></form>'
+        return '<div class="lg-sectionbar"><div class="lg-crumb"><a href="/">'+m.icon("GRID")+'Главная</a><span aria-hidden="true">/</span><span>'+m.s(title)+'</span></div>'+search+'<nav class="lg-switch" aria-label="Оформление ресурса">'+toggles+'</nav></div>'
+    @app.get("/community-hub/<section>")
+    def community_hub(section):
+        u=m.fetchuser()
+        groups={
+            "services":("Сервисы","Все возможности в одном месте",[("VET","Ветеринары","/catalog?role=doctor"),("CLINIC","Клиники","/catalog?role=clinic"),("BREED","Заводчики","/catalog?role=breeder"),("SPACE","3D-пространство","/my-home"),("SHOP","Маркет","/?view=directory"),("EDU","Академия","/?view=academy"),("LAB","Лаборатория","/structure/workshop"),("GRID","Карта сервисов","/structure/orbit")]),
+            "club":("Клуб","Общение, знания и события",[("CLUB","Лента сообщества","/community-new/feed"),("CLUB","Обсуждения","/structure/club"),("EDU","Журнал","/structure/journal"),("VET","Советы специалистов","/structure/journal?edition=expert"),("EVENT","Мероприятия","/?view=events"),("CARE","Истории питомцев","/structure/club?filter=owners")]),
+            "profile":("Профиль","Ваши сведения и рабочие инструменты",[("USER","Мой профиль","/demo/profile" if u and demo_path() else "/id")]+nav_tools(u)+[("GRID","Настройки оформления","/community-hub/settings")]),
+            "settings":("Настройки оформления","Два дизайна, одна учётная запись",[("GRID","Сообщество","/community-design/editorial?next=/community-hub/settings"),("GRID","Мой мир","/community-design/world?next=/community-hub/settings"),("USER","Мой профиль","/id")]),
+        }
+        if section not in groups:abort(404)
+        title,desc,rows=groups[section]
+        if section=="profile" and (not u or demo_path()):rows.append(("USER","Сменить роль" if u else "Демо-профили","/demo-roles"))
+        body='<section class="lg-hub"><h1>'+m.s(title)+'</h1><p>'+m.s(desc)+'</p><div class="lg-hub-grid">'+''.join(nav_link(ico,label,url,False,"lg-hub-card") for ico,label,url in rows)+'</div></section>'
+        return m.layout(title,body)
     def layout(title,body,office=False,legacy=False):
         if office:
             return original_layout(title,body,office,legacy)
@@ -730,6 +791,7 @@ def install(m):
             match=re.search(r'data-cw-mode="(editorial|world)"',body)
             if match:design=match.group(1)
         new_white=unified and not planner
+        inner_nav=unified and not community_home_route()
         public_kind="planner" if planner else "legacy" if legacy or request.args.get("view") else "native"
         if unified and (not cw_body or 'data-cw-mode="feed"' in body or 'data-cw-mode="journal"' in body):
             body=community_sectionbar(title,u,design,planner)+body
@@ -768,17 +830,23 @@ def install(m):
                 html=html.replace('<a class="idtop" href="/id"','<a class="pet-theme-link" href="/appearance" aria-label="Оформление"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3c-.8-.9-.2-2.7 1.3-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/></svg><span>Цвет</span></a><a class="idtop" href="/id"',1)
         if new_white:
             html=html.replace("<html",'<html data-community-brand="white"',1)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=3.2"></head>',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=3.3"></head>',1)
         if unified:
-            scope="planner" if planner else "home" if cw_body else "section"
+            scope="planner" if planner else "home" if cw_body and not inner_nav else "section"
             html=html.replace("<html",'<html data-community-design="'+design+'" data-community-scope="'+scope+'"',1)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-unified.css?v=3.2"></head>',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-unified.css?v=3.3"></head>',1)
+            if inner_nav:
+                html=html.replace("<html",'<html data-lg-navigation="inner"',1)
+                html=html.replace("</body>",nav_mobile()+"</body>",1)
         return html
     m.layout=layout
     def navigation(u,office):
         html=original_navigation(u,office)
         if not office:
-            # Put daily work immediately below the role identity, with no duplicate routes.
+            if community_nav_enabled() and not community_home_route():
+                replacement,n=re.subn(r"(<aside\b[^>]*>).*?(</aside>)",lambda match:match.group(1)+nav_sidebar(u)+match.group(2),html,count=1,flags=re.S|re.I)
+                if n:return replacement
+            # Archived layouts retain their original navigation.
             if demo_path() and u:
                 personal=m.navitem("USER","Мой профиль","/demo/profile")+m.navitem("EVENT","Мои дела","/demo/tasks")+m.navitem("CLUB","Мои публикации","/demo/publications")
                 html=html.replace('<div class="navcaption">',personal+'<div class="navcaption">',1)
@@ -988,11 +1056,17 @@ def install(m):
                         page=white_client.get(url,base_url=m.ORIGIN)
                         assert page.status_code==200,(design,url,page.status_code)
                         h=page.get_data(as_text=True)
-                        assert 'data-community-design="'+design+'"' in h and 'class="lg-sectionbar"' in h and "pet-community-unified.css?v=3.2" in h,(design,url)
+                        assert 'data-community-design="'+design+'"' in h and 'class="lg-sectionbar"' in h and "pet-community-unified.css?v=3.3" in h,(design,url)
+                        assert 'class="lg-sectionnav"' not in h and 'class="lg-mobile-nav"' in h,(design,url)
+                        assert 'class="lg-primary-nav"' in h,(design,url)
                     h=white_client.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
                     assert 'data-community-scope="planner"' in h and 'data-community-design="'+design+'"' in h
                     assert "/motion/pet-community-white.css" not in h and "/motion/pet-motion.js" not in h
                     assert 'data-cw-mode="'+design+'"' in white_client.get("/",base_url=m.ORIGIN).get_data(as_text=True)
+                    for section in ("services","club","profile","settings"):
+                        h=white_client.get("/community-hub/"+section,base_url=m.ORIGIN).get_data(as_text=True)
+                        assert 'class="lg-hub-grid"' in h and 'class="lg-primary-nav"' in h,section
+                    assert 'class="lg-sectionbar"' not in white_client.get("/",base_url=m.ORIGIN).get_data(as_text=True)
                 assert 'data-community-design=' not in white_client.get("/appearance",base_url=m.ORIGIN).get_data(as_text=True)
                 for name in ("hero","habitat"):
                     art=white_client.get("/community-art/"+name,base_url=m.ORIGIN)
@@ -1082,7 +1156,15 @@ def install(m):
                     for url in ("/demo/profile","/demo/tasks","/demo/publications","/bookings"):
                         page=cl.get(url,base_url=m.ORIGIN)
                         assert page.status_code==200 and 'data-community-design="editorial"' in page.get_data(as_text=True), (role,url,page.status_code)
-                print("PET DEMO SELFTEST PASS 3.2: unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                for role in NAMES:
+                    switch(role)
+                    for url in ("/demo/profile","/demo/tasks","/demo/publications","/community-hub/profile"):
+                        h=cl.get(url,base_url=m.ORIGIN).get_data(as_text=True)
+                        assert 'class="lg-primary-nav"' in h and 'class="lg-mobile-nav"' in h,(role,url)
+                        assert h.count('class="lg-nav-link lg-active"')==1,(role,url)
+                        assert 'class="lg-sectionnav"' not in h,(role,url)
+                        for _,_,tool in m.QUICK[role]:assert m.s(tool) in h,(role,url,tool)
+                print("PET DEMO SELFTEST PASS 3.3: unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()
