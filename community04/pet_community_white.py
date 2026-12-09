@@ -4,7 +4,7 @@ from pet_white_media import MEDIA
 from datetime import date
 import time
 
-MODES={"feed":"Лента","world":"Мой мир","journal":"Мозаика"}
+MODES={"editorial":"Сообщество 3.0","feed":"Лента","world":"Мой мир","journal":"Мозаика"}
 FILTERS={"all":"Все","owners":"Владельцы","experts":"Специалисты","events":"События","saved":"Сохранённое"}
 
 def install(m,demo_path,task_counts,enter):
@@ -135,28 +135,33 @@ def install(m,demo_path,task_counts,enter):
     def journal(u):
         b=hero(u,"journal")+topics("journal")+'<div class="cw-mosaic"><div class="cw-mosaic-col">'+card("Истории владельцев","Реальный опыт и будни с питомцами.","/structure/club?filter=owners","CLUB","cw-tall",True,"Читать истории →")+card("Мероприятия","Встречи, эфиры и активности.","/?view=events","EVENT")+'</div><div class="cw-mosaic-col">'+card("Рекомендации специалистов","Советы ветеринаров и материалы по уходу.","/structure/journal?edition=expert","VET","cw-expert",False,"Посмотреть советы →")+'<section class="cw-card">'+title("Клубные обсуждения","/community-new/feed","Все →","CHAT")+posts(u,"journal",3,compact=True)+'</section></div><div class="cw-mosaic-col"><section class="cw-card">'+title("Журнал","/structure/journal","Читать →","EDU")+'<p>Статьи, гиды и вдохновляющие идеи</p><div class="cw-linklist">'+a("/?view=academy","Академия и уход","cw-listlink","EDU")+a("/my-home","Обустройство жилища","cw-listlink","SPACE")+a("/structure/journal?edition=expert","Материалы экспертов","cw-listlink","VET")+'</div></section>'+card("Новинки LEGREENGO","Идеи для комфортной жизни питомца.","/?view=directory","SHOP","cw-market",True,"В каталог →")+'</div><div class="cw-mosaic-col">'+pet(u)+card("Найти единомышленников","Общайтесь и делитесь опытом.","/structure/signal","CHAT")+'</div></div>'
         return b
+    from pet_editorial import install as install_editorial
+    editorial=install_editorial(m,demo_path,task_counts,a)
     def render(mode,remember=False):
         if mode not in MODES:abort(404)
         u=m.fetchuser()
         shell="care" if u and u["role"]=="buyer" else "pro" if u else "discover"
         switch='<nav class="cw-switch" aria-label="Структура главной">'+''.join('<a href="/community-new/'+k+'"'+(' aria-current="page"' if k==mode else '')+'>'+esc(v)+'</a>' for k,v in MODES.items())+'<a href="/community-new/legacy">Living</a><a href="/air">Air</a></nav>'
         nav='<nav class="cw-nav" aria-label="Основная навигация">'+''.join(a(url,t,"cw-navitem"+(" cw-nav-current" if k==mode else ""),ico) for k,t,url,ico in [("world","Сообщество","/community-new/world","GRID"),("feed","Лента","/community-new/feed","CLUB"),("pet","Питомцы","/my-home?tab=pets","PET"),("events","События","/?view=events","EVENT"),("journal","Статьи","/community-new/journal","EDU")])+'</nav>'
+        if mode=="editorial":
+            personal_url="/my-home?tab=pets" if not u or u["role"]=="buyer" else "/cabinet"
+            nav='<nav class="cw-nav" aria-label="Основная навигация">'+''.join(a(url,t,"cw-navitem"+(" cw-nav-current" if k=="editorial" else ""),ico) for k,t,url,ico in [("editorial","Сообщество","/community-new/editorial","CLUB"),("journal","Журнал","/structure/journal","EDU"),("experts","Советы специалистов","/structure/journal?edition=expert","VET"),("events","Мероприятия","/?view=events","EVENT"),("new","Новинки","/?view=directory","CREATOR"),("personal","Мой питомец" if not u or u["role"]=="buyer" else "Мой кабинет",personal_url,"PET" if not u or u["role"]=="buyer" else "USER")])+'</nav>'
         search='<form class="cw-search" action="/structure/atlas" method="get"><input name="q" placeholder="Поиск по сообществу…" aria-label="Поиск по разделам"><button type="submit" aria-label="Найти"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></form>'
         menu_items=[("USER","Мой профиль","/id"),("CLUB","Лента","/community-new/feed"),("PET","Мои питомцы","/my-home?tab=pets"),("VET","Найти врача","/catalog?role=doctor"),("SPACE","3D-планировщик","/my-home"),("SHOP","Маркет","/?view=directory"),("EVENT","События","/?view=events"),("CHAT","Диалоги","/structure/signal"),("GRID","Демо · Сменить роль","/demo-roles")]
         if u:menu_items+=list(m.QUICK[u["role"]])
-        menu_items+= [("GRID","Мой мир","/community-new/world"),("EDU","Мозаика","/community-new/journal"),("GRID","Living","/community-new/legacy"),("GRID","Air","/air"),("GRID","Архив тем","/appearance")]
+        menu_items+= [("CLUB","Сообщество 3.0","/community-new/editorial"),("GRID","Мой мир","/community-new/world"),("EDU","Мозаика","/community-new/journal"),("GRID","Living","/community-new/legacy"),("GRID","Air","/air"),("GRID","Архив тем","/appearance")]
         menu='<details class="cw-menu"><summary aria-label="Все разделы">☰</summary><nav class="cw-menu-panel" aria-label="Все разделы">'+''.join(a(url,t,"",ico) for ico,t,url in menu_items)+'</nav></details>'
-        body='<div class="cw-root" data-living="'+shell+'" data-cw-mode="'+mode+'"><div class="cw-top"><a class="cw-brand" href="/community-new/world">Legreengo</a>'+nav+search+a("/bookings","Записи","cw-topicon","EVENT")+a("/structure/signal","Сообщения","cw-topicon","CHAT")+a("/id","Профиль","cw-topicon","USER")+menu+'</div>'+{"feed":feed,"world":world,"journal":journal}[mode](u)+'<footer class="cw-foot"><div><span>LEGREENGO COMMUNITY</span>'+a("/demo-roles","Сменить роль →")+a("/appearance","Архив тем →")+'</div>'+switch+'</footer></div>'
+        body='<div class="cw-root" data-living="'+shell+'" data-cw-mode="'+mode+'"><div class="cw-top"><a class="cw-brand" href="/community-new/editorial">Legreengo</a>'+nav+search+a("/bookings","Записи","cw-topicon","EVENT")+a("/structure/signal","Сообщения","cw-topicon","CHAT")+a("/id","Профиль","cw-topicon","USER")+menu+'</div>'+{"editorial":editorial,"feed":feed,"world":world,"journal":journal}[mode](u)+'<footer class="cw-foot"><div><span>LEGREENGO COMMUNITY</span>'+a("/demo-roles","Сменить роль →")+a("/appearance","Архив тем →")+'</div>'+switch+'</footer></div>'
         html=m.layout("Legreengo Community · "+MODES[mode],body)
         if not remember:return html
         response=make_response(html)
-        response.set_cookie("pet_community_layout_v2",mode,max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
+        response.set_cookie("pet_community_layout_v3",mode,max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
         return response
     @app.get("/community-new/<mode>")
     def white_page(mode):
         if mode=="legacy":
             response=redirect("/living")
-            response.set_cookie("pet_community_layout_v2","legacy",max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
+            response.set_cookie("pet_community_layout_v3","legacy",max_age=31536000,samesite="Lax",secure=request.is_secure,path="/")
             return response
         return render(mode,True)
     return render
