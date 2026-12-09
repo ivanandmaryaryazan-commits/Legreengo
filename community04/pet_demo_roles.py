@@ -1,4 +1,4 @@
-"""Pet Community 0.9.3: isolated, passwordless demo role switcher."""
+"""Pet Community 1.0.0: isolated, passwordless demo role switcher."""
 import os, re, time, sqlite3, secrets, tempfile, shutil, threading, json, hmac
 from contextlib import contextmanager
 from datetime import date, timedelta
@@ -237,7 +237,7 @@ def install(m):
             return enter(request.form.get("role",""))
         u=m.fetchuser()
         current=u["role"] if demo_path() and u else ""
-        b='<div class="hero"><small>DEMO · 0.9.3</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
+        b='<div class="hero"><small>DEMO · 1.0.0</small><h1>Выберите роль</h1><p>Все данные вымышлены. Переключайтесь между кабинетами без пароля и проверяйте работу сервисов.</p></div>'
         b+='<div class="demo-role-grid">'
         for role,(name,title) in NAMES.items():
             b+='<section class="demo-role-card'+(' selected' if role==current else '')+'"><div class="demo-role-head"><span class="service-icon" style="background:'+m.COLORS.get(m.ROLEICON[role],"#e1e9dc")+'">'+m.icon(m.ROLEICON[role])+'</span><div><h2>'+m.s(title)+'</h2><small>'+m.s(name)+'</small></div></div><div class="demo-login">Логин: <code>demo_'+role+'</code><br>Пароль: <code>'+DEMO_PASSWORD+'</code></div>'+m.form("/demo-roles",'<input type="hidden" name="role" value="'+role+'">',"Выбран" if role==current else "Войти без пароля")+'</section>'
@@ -423,7 +423,7 @@ def install(m):
         return m.layout("Демо-профиль",b)
     # Locally vendored, pinned GSAP assets; no third-party runtime requests.
     motion_assets=Path(__file__).with_name("motion")
-    motion_files={"gsap.min.js","ScrollTrigger.min.js","pet-motion.js","pet-themes.js","pet-themes.css","lenis.min.js","lenis.css","pet-hairline.js","pet-structure.css"}
+    motion_files={"gsap.min.js","ScrollTrigger.min.js","pet-motion.js","pet-themes.js","pet-themes.css","lenis.min.js","lenis.css","pet-hairline.js","pet-structure.css","pet-living.css"}
     hairline_files={"hairline-kernel.js":"kernel.js","hairline-riffle.js":"examples/riffle.js"}
     @app.get("/motion/<name>")
     def motion_asset(name):
@@ -515,7 +515,9 @@ def install(m):
         html=original_layout(title,body,office,legacy)
         if request.path.startswith("/structure"):
             html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-structure.css"></head>',1)
-        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 0.9.3</small>",1)
+        if request.path.startswith("/living"):
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-living.css"></head>',1)
+        html=html.replace("</head>",styles+"</head>",1).replace("COMMUNITY · 0.8</small>","COMMUNITY · 1.0.0</small>",1)
         html=html.replace('<a class="idtop" href="/id"', '<a class="demotop" href="/demo-roles">'+("Сменить роль" if current else "Демо")+'</a><a class="idtop" href="/id"',1)
         if motion_page(legacy):
             html=add_motion(html)
@@ -530,7 +532,7 @@ def install(m):
             if demo_path() and u:
                 personal=m.navitem("USER","Мой профиль","/demo/profile")+m.navitem("EVENT","Мои дела","/demo/tasks")+m.navitem("CLUB","Мои публикации","/demo/publications")
                 html=html.replace('<div class="navcaption">',personal+'<div class="navcaption">',1)
-            html=html.replace("</aside>",m.navitem("USER","Демо · Сменить роль" if demo_path() else "Демо-профили","/demo-roles")+(m.navitem("GRID","Структура · Structure Lab","/structure")+m.navitem("GRID","Оформление · Color Lab","/appearance") if motion_page() else "")+('<button type="button" class="pet-motion-toggle out" data-pet-motion-toggle aria-pressed="true">Эффекты: вкл.</button>' if motion_page() else "")+"</aside>",1)
+            html=html.replace("</aside>",m.navitem("USER","Демо · Сменить роль" if demo_path() else "Демо-профили","/demo-roles")+(m.navitem("PET","Living System · 1.0","/living")+m.navitem("GRID","Структура · Structure Lab","/structure")+m.navitem("GRID","Оформление · Color Lab","/appearance") if motion_page() else "")+('<button type="button" class="pet-motion-toggle out" data-pet-motion-toggle aria-pressed="true">Эффекты: вкл.</button>' if motion_page() else "")+"</aside>",1)
         return html
     m.navigation=navigation
     def identity():
@@ -549,6 +551,8 @@ def install(m):
     app.view_functions["home"]=home
     from pet_structure import install as install_structure
     install_structure(m,demo_path,task_counts,enter)
+    from pet_living import install as install_living
+    install_living(m,demo_path,task_counts,enter)
     # Verify both the existing app and the extension before accepting traffic.
     def test():
         import tempfile
@@ -641,10 +645,18 @@ def install(m):
                 for mode in ("club","life","studio","journal","signal","orbit","atlas","dispatch","workshop"):
                     assert other.get("/structure/"+mode,base_url=m.ORIGIN).status_code==200
                 assert other.get("/structure",base_url=m.ORIGIN).status_code==200
+                for shell in ("discover","care","pro","system"):
+                    assert other.get("/living/"+shell,base_url=m.ORIGIN).status_code==200
+                assert other.get("/motion/pet-living.css",base_url=m.ORIGIN).mimetype=="text/css"
+                assert "Найти врача" in other.get("/living/discover?intent=help",base_url=m.ORIGIN).get_data(as_text=True)
+                assert other.post("/living/task/1",base_url=m.ORIGIN,data={"shell":"care","status":"done"}).status_code==403
                 assert other.get("/motion/pet-structure.css",base_url=m.ORIGIN).mimetype=="text/css"
                 assert other.post("/structure/publish",base_url=m.ORIGIN,data={"body":"not allowed"}).status_code==403
                 switch("buyer")
                 assert "Персик" in cl.get("/structure/life",base_url=m.ORIGIN).get_data(as_text=True)
+                assert "Персик" in cl.get("/living/care",base_url=m.ORIGIN).get_data(as_text=True)
+                t=token("/living/care")
+                assert cl.post("/living/task/1",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"shell":"care","status":"done"}).status_code==302
                 assert "Проверочная публикация 082" in cl.get("/structure/club",base_url=m.ORIGIN).get_data(as_text=True)
                 assert cl.get("/structure/studio",base_url=m.ORIGIN).status_code==200
                 t=token("/structure/studio")
@@ -656,6 +668,9 @@ def install(m):
                 assert cl.get("/structure/dispatch",base_url=m.ORIGIN).status_code==200
                 assert "Открыть 3D" in cl.get("/structure/workshop",base_url=m.ORIGIN).get_data(as_text=True)
                 assert "Расписание" in cl.get("/structure/studio",base_url=m.ORIGIN).get_data(as_text=True)
+                assert "Расписание" in cl.get("/living/pro",base_url=m.ORIGIN).get_data(as_text=True)
+                t=token("/living/pro")
+                assert cl.post("/living/task/1",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"shell":"pro","status":"open"}).status_code==404
                 assert cl.get("/structure/journal?edition=expert",base_url=m.ORIGIN).status_code==200
                 assert "3D-планировщик" in cl.get("/structure/orbit?zone=habitat",base_url=m.ORIGIN).get_data(as_text=True)
                 assert cl.get("/structure/signal",base_url=m.ORIGIN).status_code==200
@@ -672,7 +687,7 @@ def install(m):
                     assert c.execute("SELECT count(*) FROM users").fetchone()[0]==0
                 t=token("/login?role=doctor")
                 assert cl.post("/login",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"role":"doctor","login":"demo_doctor","password":DEMO_PASSWORD,"csrf":t}).status_code==302
-                print("PET DEMO SELFTEST PASS 0.9.3: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine live structure layouts and demo messages, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                print("PET DEMO SELFTEST PASS 1.0.0: seven populated profiles, 42 tasks, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System three connected shells, design system and intent journeys, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()

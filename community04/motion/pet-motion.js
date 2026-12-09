@@ -23,7 +23,7 @@
     G.ticker.lagSmoothing(500,33);
   };
   const startLenis = () => {
-    if (typeof window.Lenis !== "function") return;
+    if (typeof window.Lenis !== "function" || document.querySelector('[data-living="pro"]')) return;
     try {
       lenis = new window.Lenis({autoRaf:false, smoothWheel:true, syncTouch:false, lerp:0.11, wheelMultiplier:0.9, infinite:false, anchors:false,
         prevent: node => node instanceof Element && node.matches("#site-nav,textarea,input,select,dialog,[role=dialog],[data-lenis-prevent],.modal,.scrollable,iframe")});
@@ -111,6 +111,7 @@
       }
       animateOnce(document.querySelectorAll(".editorial .tile,.flag-card,.flag-feature,.shortcutrow > a,.servicegrid > a"),mobile?6:10);
       animateOnce(document.querySelectorAll(".demo-role-card,.demo-metrics > a,.quickgrid > a"),6);
+      animateOnce(document.querySelectorAll("[data-lo-reveal]"),6);
       animateOnce(document.querySelectorAll(".home-club,.sl-post,.sl-pethero,.sl-focus,.sl-tool,.sl-journalcover,.sl-article,.sl-signalgrid,.sl-orbitdetail,.sl-atlasindex section,.sl-dispatchstream article,.sl-workshopsteps section"),8);
     });
     const nav = document.getElementById("site-nav");

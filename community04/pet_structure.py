@@ -268,7 +268,7 @@ def install(m,demo_path,task_counts,enter):
 
     @app.get("/structure")
     def structure_index():
-        b='<div class="sl-root sl-club"><small>Structure Lab / 0.9.3</small><h1>Девять способов жить в Community.</h1><p>Структуры независимы от цветовых тем. Данные и аккаунты общие.</p><div class="sl-choice">'
+        b='<div class="sl-root sl-club"><small>Structure Lab / 0.9.3</small><h1>Девять способов жить в Community.</h1><p><a class="sl-primary" href="/living">Living System 1.0 · новая единая система ↗</a></p><p>Структуры независимы от цветовых тем. Данные и аккаунты общие.</p><div class="sl-choice">'
         for key,title,desc in [("club","Living Club","Лента, публикации, общение"),("life","Pet Universe","Питомцы, события, жилище"),("studio","Community Studio","Дела, расписание, рабочие инструменты"),("journal","Field Notes","Журнал, рубрики, редакционные материалы"),("signal","Signal","Личные диалоги, поиск собеседников"),("orbit","Orbit","Карта экосистемы и направлений"),("atlas","Atlas","Поисковый указатель сервисов"),("dispatch","Dispatch","Хронология событий"),("workshop","Workshop","Маршрут создания жилища")]:
             b+='<a class="sl-choicecard sl-'+key+'" href="/structure/'+key+'"><small>'+key+'</small><h2>'+title+'</h2><p>'+desc+'</p><span>Открыть ↗</span></a>'
         return m.layout("Структура",b+'</div>'+a("/appearance","Цветовые темы →")+'</div>')
