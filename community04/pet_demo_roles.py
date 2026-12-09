@@ -694,7 +694,7 @@ def install(m):
                 html=html.replace('<a class="idtop" href="/id"','<a class="pet-theme-link" href="/appearance" aria-label="Оформление"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3c-.8-.9-.2-2.7 1.3-2.7H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/></svg><span>Цвет</span></a><a class="idtop" href="/id"',1)
         if new_white:
             html=html.replace("<html",'<html data-community-brand="white"',1)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css"></head>',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-white.css?v=2.1"></head>',1)
         return html
     m.layout=layout
     def navigation(u,office):
@@ -782,6 +782,16 @@ def install(m):
                     page=cl.get("/demo/profile",base_url=m.ORIGIN)
                     assert page.status_code==200 and PROFILE_DATA[role][0] in page.get_data(as_text=True)
                     assert 'data-living-system="native"' in page.get_data(as_text=True)
+                with cl.session_transaction(base_url=m.ORIGIN) as demo_session:
+                    test_key=demo_session["demo_key"]
+                with sqlite3.connect(str(root/(test_key+".sqlite3"))) as fixture_db:
+                    for table,expected in (("users",7),("demo_tasks",56),("posts",38),("services",25),("bookings",24),("sl_messages",42),("sl_comments",38),("habitat_projects",2)):
+                        actual=fixture_db.execute("SELECT count(*) FROM "+table).fetchone()[0]
+                        assert actual==expected,(table,actual,expected)
+                    for role in NAMES:
+                        uid=fixture_db.execute("SELECT id FROM users WHERE role=?",(role,)).fetchone()[0]
+                        for kind in dict(m.WORK[role]):
+                            if kind!="services":assert fixture_db.execute("SELECT 1 FROM records WHERE uid=? AND kind=?",(uid,kind)).fetchone(),(role,kind)
                 switch("buyer")
                 t=token("/demo/tasks")
                 assert cl.post("/demo/tasks/1/status",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"status":"done"}).status_code==302
