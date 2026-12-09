@@ -67,6 +67,81 @@ MORE_RECORDS = {
 TASK_STATUS={"open":"К выполнению","progress":"В работе","done":"Выполнено"}
 TASK_PRIORITY={"high":"Высокий","normal":"Обычный","low":"Низкий"}
 
+
+# Fictional, role-specific demo fixtures. Keep them inside the disposable sandbox.
+DEMO_EXTRA = {
+ "buyer": {
+ "records":[("care","Контроль веса · Персик","Тестовая запись: 142 г; наблюдение за активностью, без медицинских выводов."),("care","Дневник · Луна","Тестовая запись: 310 г; отметка о привычках и обустройстве."),("care","Уборка жилища","Условный график: проверка поилки и обновление наполнителя."),("habitat","План витрины Луны","Демо: сравнение двух расположений укрытий и полок.")],
+ "posts":["Персик сегодня изучил тоннель. Делюсь наблюдением в дневнике: особенно интересуют новые укрытия.","Обустраиваем жилище Луны: сравниваю варианты расположения полок. Как вы организуете пространство?","Сохранила список вопросов к ветеринару и план встречи клуба. Все записи демонстрационные."],
+ "services":[],
+ "tasks":[("Проверить дневник веса","Открыть условные измерения двух питомцев.","/workspace?section=care"),("Сравнить два проекта жилища","Посмотреть сохранённые планировки.","/my-home?tab=projects")]},
+ "doctor": {
+ "records":[("schedule","Вторник · приём","Демо: 10:00, 11:30, 14:00; условные окна."),("schedule","Четверг · консультации","Демо: 12:00–16:00; по предварительной записи."),("article","Дневник наблюдений","Черновик статьи о том, какие наблюдения можно обсудить на приёме."),("article","Вопросы перед консультацией","Учебный материал: история содержания, рацион, изменения поведения.")],
+ "posts":["В Академии готовим материал о том, как организовать записи наблюдений за питомцем.","В демонстрационном расписании добавлены новые интервалы для записи.","Спасибо участникам за вопросы о подготовке к приёму. Собираю их для образовательной встречи."],
+ "services":[("Обсуждение условий содержания",1200,"Онлайн"),("Плановая консультация",1700,"В клинике"),("Разбор дневника наблюдений",1100,"Онлайн")],
+ "tasks":[("Проверить заявки на неделю","Посмотреть тестовые записи.","/bookings"),("Опубликовать материал Академии","Проверить черновики статей.","/workspace?section=article")]},
+ "clinic": {
+ "records":[("branch","Демо-филиал · Северный","Условное подразделение, график 10:00–18:00; не реальный адрес."),("doctor","Алексей · специалист","Вымышленный сотрудник: консультации по мелким млекопитающим."),("doctor","Ирина · специалист","Вымышленный сотрудник: плановые осмотры."),("equipment","Весы и переноски","Учебная инвентарная карточка: 2 комплекта."),("equipment","Комплект диагностического оснащения","Демонстрационная ведомость; без медицинского применения.")],
+ "posts":["Демонстрируем карточку нового филиала и график приёма.","Обновили тестовый перечень специалистов и услуг клиники.","Собираем предложения для образовательной встречи с владельцами питомцев."],
+ "services":[("Консультация специалиста",1900,"В клинике"),("Повторная консультация",1300,"В клинике"),("Информационная консультация",1000,"Онлайн")],
+ "tasks":[("Сверить график филиалов","Просмотреть карточки подразделений.","/workspace?section=branch"),("Проверить услуги клиники","Сверить демонстрационный прайс.","/workspace?section=services")]},
+ "breeder": {
+ "records":[("animal","Племенная карточка · Ирис","Вымышленная крыса, условные сведения о происхождении."),("animal","Племенная карточка · Облако","Вымышленный питомец, тестовая карточка."),("litter","Помёт В","Демонстрационный учёт: 5 карточек; условный план."),("graduate","Выпускник · Туман","Условный Pet ID, тестовая отметка о знакомстве с владельцем.")],
+ "posts":["В учебном племенном учёте добавили две карточки животных.","Подготовили демонстрационный список вопросов для будущих владельцев.","Показываем, как может выглядеть карточка выпускника в Pet ID."],
+ "services":[("Консультация будущего владельца",0,"Онлайн"),("Знакомство с выпускником",0,"Другое"),("Обсуждение Pet ID",0,"Онлайн")],
+ "tasks":[("Проверить карточки животных","Просмотреть условное происхождение.","/workspace?section=animal"),("Подготовить сведения о выпускниках","Обновить демонстрационные карточки.","/workspace?section=graduate")]},
+ "ambassador": {
+ "records":[("campaign","Фотоистория о жилище","Демо-кампания: 3 фото, согласование сценария."),("campaign","Обзор модульного комплекта","Учебный бриф: сравнить компоновки."),("sale","Тестовая продажа № 003","2 990 ₽, условная комиссия; никаких выплат."),("sale","Тестовая продажа № 004","1 590 ₽, условная отмена заказа."),("idea","Идея серии обзоров","Тестовая заявка: рассказать о разных размерах домиков.")],
+ "posts":["Готовлю серию демонстрационных фотографий изделий в жилище питомца.","Проверяю сценарий обзора колеса и способы показать его размеры.","Предложила новый формат обратной связи для лаборатории изделий."],
+ "services":[("Фотообзор изделия",0,"Другое"),("Короткий видеообзор",0,"Другое"),("Партнёрское обсуждение",0,"Онлайн")],
+ "tasks":[("Сверить бриф кампании","Проверить демонстрационные условия.","/workspace?section=campaign"),("Просмотреть отчёт по продажам","Все суммы условны.","/workspace?section=sale")]},
+ "store": {
+ "records":[("product","Домик арочный S","DEMO-HOUSE-S · 1 190 ₽ · условно 24 шт."),("product","Домик арочный L","DEMO-HOUSE-L · 2 190 ₽ · условно 9 шт."),("product","Модуль-полка","DEMO-MODULE · 890 ₽ · условно 18 шт."),("b2b","Запрос демонстрационной сети","Условно 40 домиков и 20 колёс; стадия согласования."),("b2b","Запрос тестового магазина","Условно 12 модулей; проект КП.")],
+ "posts":["В демонстрационном каталоге расширен выбор размеров домиков.","Подготовили условную подборку товаров для владельцев крыс и хомяков.","В рабочем кабинете появились новые примеры оптовых запросов."],
+ "services":[("Подбор пробной партии",0,"Онлайн"),("Обсуждение оптового КП",0,"Онлайн"),("Подбор комплекта изделий",0,"Другое")],
+ "tasks":[("Сверить карточки SKU","Проверить тестовые цены и остатки.","/workspace?section=product"),("Обработать оптовый запрос","Подготовить условное КП.","/workspace?section=b2b")]},
+ "organizer": {
+ "records":[("event","Клубная встреча владельцев","Учебное событие: обмен опытом; условная площадка."),("event","День открытых дверей","Демо-программа: знакомство с экспертами и изделиями."),("event","Конкурс фото жилищ","Тестовое событие: правила и сроки условны."),("sponsor","Демо-пакет · информационный","Условное размещение партнёра; без денежных обязательств."),("sponsor","Демо-пакет · выставочный","Условный стенд и материалы; без реального бронирования.")],
+ "posts":["В демонстрационной афише появилась клубная встреча владельцев.","Подготовили условный план выставочных зон и регистрации.","Тестируем публикацию программы мероприятия и предложения партнёрам."],
+ "services":[("Регистрация участника",0,"Другое"),("Обсуждение партнёрства",0,"Онлайн"),("Заявка на демонстрационный стенд",0,"Другое")],
+ "tasks":[("Проверить программу встречи","Открыть условную афишу.","/workspace?section=event"),("Согласовать партнёрские пакеты","Просмотреть демонстрационные предложения.","/workspace?section=sponsor")]}
+}
+def fill_demo_extra(c,m,ids,stamp):
+    # Called once for a fresh sandbox, never against production records.
+    for role,uid in ids.items():
+        data=DEMO_EXTRA[role]
+        kinds=dict(m.WORK[role])
+        for kind,title,body in data["records"]:
+            if kind in kinds:
+                c.execute("INSERT INTO records(uid,kind,title,body,created) VALUES(?,?,?,?,?)",(uid,kind,title,body,stamp))
+        # Every implemented workspace record category gets a real seed row if otherwise empty.
+        for kind,label in kinds.items():
+            if kind=="services":continue
+            if not c.execute("SELECT 1 FROM records WHERE uid=? AND kind=?",(uid,kind)).fetchone():
+                c.execute("INSERT INTO records(uid,kind,title,body,created) VALUES(?,?,?,?,?)",(uid,kind,"Демо · "+str(label),"Учебная запись для просмотра и редактирования раздела. Все сведения условны.",stamp))
+        for idx,(title,body,url) in enumerate(data["tasks"]):
+            c.execute("INSERT INTO demo_tasks(uid,title,body,due,priority,status,route,created) VALUES(?,?,?,?,?,?,?,?)",(uid,title,body,(date.today()+timedelta(days=idx+2)).isoformat(),"normal","open",url,stamp))
+        for idx,body in enumerate(data["posts"]):
+            c.execute("INSERT INTO posts(uid,body,created) VALUES(?,?,?)",(uid,body,stamp-(idx+1)*1800))
+        for idx,(title,price,fmt) in enumerate(data["services"]):
+            sid=c.execute("INSERT INTO services(uid,title,price,format) VALUES(?,?,?,?)",(uid,title+" (демо)",price,fmt)).lastrowid
+            c.execute("INSERT INTO bookings(buyer,provider,service,date,slot,status,created) VALUES(?,?,?,?,?,?,?)",(ids["buyer"],uid,sid,(date.today()+timedelta(days=idx+8)).isoformat(),("10:00","12:30","15:00")[idx],"accepted" if idx==0 else "new",stamp))
+    c.execute("CREATE TABLE IF NOT EXISTS sl_reactions(uid INTEGER NOT NULL,post INTEGER NOT NULL,kind TEXT NOT NULL,PRIMARY KEY(uid,post,kind))")
+    c.execute("CREATE TABLE IF NOT EXISTS sl_comments(id INTEGER PRIMARY KEY,uid INTEGER NOT NULL,post INTEGER NOT NULL,body TEXT NOT NULL,created INTEGER NOT NULL)")
+    c.execute("CREATE TABLE IF NOT EXISTS sl_messages(id INTEGER PRIMARY KEY,sender INTEGER NOT NULL,recipient INTEGER NOT NULL,body TEXT NOT NULL,created INTEGER NOT NULL)")
+    c.execute("CREATE INDEX IF NOT EXISTS sl_messages_pair ON sl_messages(sender,recipient,id)")
+    peers=list(ids.values())
+    for i,uid in enumerate(peers):
+        for j,peer in enumerate(peers[i+1:],i+1):
+            c.execute("INSERT INTO sl_messages(sender,recipient,body,created) VALUES(?,?,?,?)",(uid,peer,"Здравствуйте! Хочу обсудить возможности сотрудничества в тестовом сообществе.",stamp-7200-i*60-j))
+            c.execute("INSERT INTO sl_messages(sender,recipient,body,created) VALUES(?,?,?,?)",(peer,uid,"Добрый день! Посмотрим карточки и предложения в наших демонстрационных кабинетах.",stamp-3600-i*60-j))
+    for pid,uid in c.execute("SELECT id,uid FROM posts ORDER BY id").fetchall():
+        others=[x for x in peers if x!=uid]
+        for j,peer in enumerate(others[:2+(pid%3)]):
+            c.execute("INSERT INTO sl_reactions VALUES(?,?,?)",(peer,pid,"like"))
+        c.execute("INSERT INTO sl_reactions VALUES(?,?,?)",(others[pid%len(others)],pid,"save"))
+        c.execute("INSERT INTO sl_comments(uid,post,body,created) VALUES(?,?,?,?)",(others[0],pid,"Спасибо за публикацию! Интересно посмотреть подробнее в демонстрационном разделе.",stamp-900))
+
 def install(m):
     if getattr(m, "_pet_demo_installed", False):
         return
@@ -189,11 +264,15 @@ def install(m):
                         items.append(dict(kind=a["kind"],sku=sku,owned=False,measured=False,x=xpos,z=zpos,level=0,r=0,**{k:a[k] for k in ("w","d","h","diam","entry")}))
                 project=dict(type="glass",pet="Сирийский хомяк",known=True,w=1000,d=500,h=500,levels=1,inventory={k:"unknown" for k in m.TYPES},items=items,title="Демо · Дом Персика",pet_id=petid)
                 c.execute("INSERT INTO habitat_projects(uid,data,changed) VALUES(?,?,?)",(ids["buyer"],json.dumps(project,ensure_ascii=False),stamp))
+                luna=c.execute("SELECT id FROM pets WHERE uid=? AND name=?", (ids["buyer"],"Луна")).fetchone()[0]
+                second=dict(project,title="Демо · Витрина Луны",pet="Крыса",pet_id=luna,w=1000,d=600,h=800,items=[])
+                c.execute("INSERT INTO habitat_projects(uid,data,changed) VALUES(?,?,?)",(ids["buyer"],json.dumps(second,ensure_ascii=False),stamp))
                 for role,body in [("buyer","Показываем, как можно обустроить дом Персика. Это тестовая публикация."),("doctor","Собираем вопросы для демонстрационной статьи об уходе."),("organizer","Готовим пример выставки для владельцев маленьких питомцев.")]:
                     c.execute("INSERT INTO posts(uid,body,created) VALUES(?,?,?)",(ids[role],body,stamp))
                 for role,bodies in PUBLICATIONS.items():
                     for idx,body in enumerate(bodies):
                         c.execute("INSERT INTO posts(uid,body,created) VALUES(?,?,?)",(ids[role],body,stamp-(idx+1)*3600))
+                fill_demo_extra(c,m,ids,stamp)
                 c.commit()
             except Exception:
                 c.close()
@@ -343,7 +422,7 @@ def install(m):
         if not visible:b+=m.note("В этом списке пока нет дел.")
         b+=m.panel("Новое дело",task_form("/demo/tasks/new"))
         return m.layout("Мои дела",b)
-    task_routes={t[-1] for items in TASK_DATA.values() for t in items}
+    task_routes={t[-1] for items in TASK_DATA.values() for t in items}|{t[-1] for data in DEMO_EXTRA.values() for t in data["tasks"]}
     def task_values():
         title=request.form.get("title","").strip()[:100];body=request.form.get("body","").strip()[:1000]
         due=request.form.get("due","");priority=request.form.get("priority","normal");status=request.form.get("status","open")
@@ -682,6 +761,10 @@ def install(m):
                     r=cl.get("/",base_url=m.ORIGIN)
                     h=r.get_data(as_text=True)
                     assert r.status_code==200 and "Сменить роль" in h and m.ROLEBRAND[role] in h
+                    profile_page=cl.get("/demo/publications",base_url=m.ORIGIN).get_data(as_text=True)
+                    assert DEMO_EXTRA[role]["posts"][0] in profile_page,role
+                    task_page=cl.get("/demo/tasks",base_url=m.ORIGIN).get_data(as_text=True)
+                    assert DEMO_EXTRA[role]["tasks"][0][0] in task_page,role
                     assert ('data-living="care"' if role=="buyer" else 'data-living="pro"') in h
                     assert 'data-cw-mode="world"' in h and 'class="cw-world-actions"' in h and 'class="cw-menu"' in h,role
                     assert "Лента клуба" in h and "3D-пространство" in h,role
