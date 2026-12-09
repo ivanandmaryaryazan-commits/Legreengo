@@ -175,7 +175,7 @@ def install(m,demo_path,task_counts,enter):
         seen=set()
         menu_items=[item for item in menu_items if not (item[2] in seen or seen.add(item[2]))]
         menu='<details class="cw-menu"><summary aria-label="Все разделы">☰</summary><nav class="cw-menu-panel" aria-label="Все разделы">'+''.join(a(url,t,"",ico) for ico,t,url in menu_items)+'</nav></details>'
-        body='<div class="cw-root" data-living="'+shell+'" data-cw-mode="'+mode+'"><div class="cw-top"><a class="cw-brand" href="/">Legreengo</a>'+nav+search+a("/bookings","Записи","cw-topicon","EVENT")+a("/structure/signal","Сообщения","cw-topicon","CHAT")+a("/id","Профиль","cw-topicon","USER")+notification_bell()+menu+'</div>'+comparison+{"editorial":editorial,"feed":feed,"world":world,"journal":journal}[mode](u)+'<footer class="cw-foot"><div><span>LEGREENGO COMMUNITY</span>'+a("/demo-roles","Сменить роль →")+a("/appearance","Архив тем →")+'</div>'+switch+'</footer></div>'
+        body='<div class="cw-root" data-living="'+shell+'" data-cw-mode="'+mode+'"><div class="cw-top"><a class="cw-brand" href="/">Legreengo</a>'+nav+search+notification_bell()+menu+'</div>'+comparison+{"editorial":editorial,"feed":feed,"world":world,"journal":journal}[mode](u)+'<footer class="cw-foot"><div><span>LEGREENGO COMMUNITY</span>'+a("/demo-roles","Сменить роль →")+a("/appearance","Архив тем →")+'</div>'+switch+'</footer></div>'
         if mode in ("feed","journal"):
             # Inner sections use the shared resource header and navigation, not a second homepage shell.
             body='<div class="cw-root" data-living="'+shell+'" data-cw-mode="'+mode+'">'+{"feed":feed,"journal":journal}[mode](u)+'</div>'
