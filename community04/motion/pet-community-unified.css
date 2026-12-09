@@ -194,3 +194,30 @@ html[data-lg-navigation="inner"] .lg-top-search{grid-row:auto;grid-column:1}
 html[data-lg-navigation="inner"] .lg-switch{justify-self:start}
 html[data-lg-navigation="inner"] .cw-mosaic{grid-template-columns:minmax(0,1fr)}
 }
+
+/* 3.3.1 — habitat family. Style the surrounding workspace, not the 3D surface.
+   The full section theme is enabled for pets, shopping and saved projects. */
+html[data-lg-habitat] main .spacebar{display:flex;align-items:center;flex-wrap:nowrap;gap:7px;min-width:0;max-width:100%;margin:0 0 16px;padding:4px 0 7px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+html[data-lg-habitat] main .spacebar::-webkit-scrollbar{display:none}
+html[data-lg-habitat] main .spacebar>a{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto!important;min-width:max-content!important;width:auto!important;gap:7px;min-height:42px;padding:9px 15px;border:1px solid #e6edef;border-radius:100px;background:#fff;color:#35434d;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:none}
+html[data-lg-habitat] main .spacebar>a:is(.on,.current,.active,[aria-current="page"]){background:#e2f6f6!important;border-color:#cce9ea!important;color:#007a81!important}
+html[data-lg-habitat] main .spacebar>a>svg{width:19px;height:19px;flex:0 0 19px}
+html[data-lg-habitat] main .spacebar>a:hover{background:#edf8f8}
+html[data-lg-habitat] main .spacebar>a:focus-visible{outline:2px solid #00858c;outline-offset:-2px}
+html[data-lg-habitat="space"] .lg-sectionbar{grid-template-columns:minmax(0,1fr) auto;gap:10px}
+html[data-lg-habitat="space"] main > :is(.hero:not(#hero),.welcome,.spacehero,.space-head,.spacehead):not(:has(canvas,iframe,svg[data-engine])){border:1px solid #edf1f2;border-radius:var(--lg-radius);background:linear-gradient(125deg,#f6f8f9,#fff);color:#20262d;padding:clamp(18px,2.4vw,30px);box-shadow:none;margin-bottom:var(--lg-gap)}
+html[data-community-design="world"][data-lg-habitat="space"] main > :is(.hero:not(#hero),.welcome,.spacehero,.space-head,.spacehead):not(:has(canvas,iframe,svg[data-engine])){background:linear-gradient(125deg,#eaf8f8,#fff)}
+html[data-lg-habitat="space"] main > :is(.card,.panel,.service):not(:has(canvas,iframe,svg[data-engine])){background:#fff;border:1px solid #e9eef0;border-radius:var(--lg-radius);box-shadow:var(--lg-shadow);color:#20262d;min-width:0}
+html[data-lg-habitat="space"] main > :is(h1,.hero:not(#hero) h1,.welcome h1){color:#20262d;font-weight:730;letter-spacing:-.04em}
+html[data-lg-habitat]:not([data-lg-habitat="space"]) main :is(.petcard,.pet-card,.projectcard,.project-card,.shoppingcard,.shopping-card,.shopping-item,.petrow,.projectrow){min-width:0;border:1px solid #e9eef0;border-radius:var(--lg-radius);background:#fff;color:#20262d;box-shadow:var(--lg-shadow)}
+html[data-lg-habitat]:not([data-lg-habitat="space"]) main :is(.petgrid,.pet-grid,.projectgrid,.project-grid,.shoppinggrid,.shopping-grid){gap:var(--lg-gap);grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+html[data-community-design="world"][data-lg-habitat]:not([data-lg-habitat="space"]) main :is(.petgrid,.pet-grid,.projectgrid,.project-grid,.shoppinggrid,.shopping-grid){grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+html[data-lg-habitat]:not([data-lg-habitat="space"]) main :is(.petcard,.pet-card,.projectcard,.project-card,.shoppingcard,.shopping-card) img{max-width:100%;border-radius:12px;object-fit:cover}
+html[data-lg-habitat]:not([data-lg-habitat="space"]) main :is(.card,.panel) :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select){min-height:40px;box-sizing:border-box}
+@media(max-width:760px){
+html[data-lg-habitat] main .spacebar{gap:5px;margin-bottom:12px}
+html[data-lg-habitat] main .spacebar>a{font-size:12px;padding:8px 11px;min-height:40px}
+html[data-lg-habitat]:not([data-lg-habitat="space"]) main :is(.petgrid,.pet-grid,.projectgrid,.project-grid,.shoppinggrid,.shopping-grid){grid-template-columns:minmax(0,1fr)!important;gap:12px}
+html[data-lg-habitat="space"] main > :is(.hero:not(#hero),.welcome,.spacehero,.space-head,.spacehead):not(:has(canvas,iframe,svg[data-engine])){padding:16px}
+}
+@media(max-width:540px){html[data-lg-habitat="space"] .lg-sectionbar{grid-template-columns:minmax(0,1fr)}}
