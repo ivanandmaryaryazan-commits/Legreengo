@@ -533,10 +533,12 @@ def install(m):
             # Do not permit a public-facing demo to masquerade as an ordinary profile.
             if not name.startswith("Демо · "):name=("Демо · "+name)[:100]
             with m.db() as c:c.execute("UPDATE profiles SET name=?,city=?,description=?,changed=? WHERE uid=?",(name,city,bio,int(time.time()),u["id"]))
-            return redirect("/demo/profile")
+            return redirect("/demo/profile?edit=1")
+        if request.args.get("edit")!="1":
+            return render_role_cabinet(u)
         label,city,bio,details=PROFILE_DATA[role]
         b='<div class="hero"><small>LEGREENGO ID · ДЕМО</small><h1>'+m.s(u["name"])+'</h1><p>'+m.s(label)+' · '+m.s(u["city"])+'</p>'+m.tag("Тестовый профиль")+'</div>'
-        b+=m.link("Открыть персональный кабинет","/cabinet")+'<div class="lg-content-grid lg-profile-grid"><div>'+m.panel("О профиле",'<p>'+m.s(u["description"])+'</p>'+''.join(m.row(k,v) for k,v in details)+m.row("Логин","demo_"+role)+m.row("Контакт","demo_"+role+"@example.invalid"))
+        b+=m.link("← Назад в кабинет","/cabinet")+'<div class="lg-content-grid lg-profile-grid"><div>'+m.panel("О профиле",'<p>'+m.s(u["description"])+'</p>'+''.join(m.row(k,v) for k,v in details)+m.row("Логин","demo_"+role)+m.row("Контакт","demo_"+role+"@example.invalid"))
         b+='</div><div>'+demo_dashboard(u)+'</div><div class="lg-profile-form">'+m.panel("Изменить тестовые сведения",m.form("/demo/profile",m.field("Имя / название","name",u["name"],"text",'required maxlength="100"')+m.field("Город","city",u["city"],"text",'required maxlength="60"')+m.area("О себе","description",u["description"])))+m.link("Рабочий кабинет","/cabinet")
         return m.layout("Демо-профиль",b+'</div></div>')
     # Locally vendored, pinned GSAP assets; no third-party runtime requests.
@@ -870,7 +872,13 @@ def install(m):
         return html
     m.navigation=navigation
     def identity():
-        if demo_path() and m.fetchuser():
+        u=m.fetchuser()
+        if u and u["role"] in NAMES:
+            if request.method=="GET" and not request.args:
+                return render_role_cabinet(u)
+            if demo_path():
+                return redirect("/demo/profile?edit=1" if request.args.get("edit")=="1" else "/demo/profile")
+        elif demo_path() and u:
             return redirect("/demo/profile")
         html=original_identity()
         if isinstance(html,str):
@@ -967,7 +975,7 @@ def install(m):
                     assert 'data-living-system="native"' in page.get_data(as_text=True)
                     page=cl.get("/demo/publications",base_url=m.ORIGIN)
                     assert page.status_code==200 and PUBLICATIONS[role][0] in page.get_data(as_text=True)
-                    page=cl.get("/demo/profile",base_url=m.ORIGIN)
+                    page=cl.get("/demo/profile?edit=1",base_url=m.ORIGIN)
                     assert page.status_code==200 and PROFILE_DATA[role][0] in page.get_data(as_text=True)
                     assert 'data-living-system="native"' in page.get_data(as_text=True)
                 with cl.session_transaction(base_url=m.ORIGIN) as demo_session:
@@ -1161,7 +1169,7 @@ def install(m):
                     for url in ("/demo/profile","/demo/tasks","/demo/publications","/bookings"):
                         page=cl.get(url,base_url=m.ORIGIN)
                         assert page.status_code==200 and 'data-community-design="world"' in page.get_data(as_text=True), (role,url,page.status_code)
-                    for url in ("/demo/profile","/demo/tasks","/demo/publications"):
+                    for url in ("/demo/profile?edit=1","/demo/tasks","/demo/publications"):
                         assert 'class="lg-content-grid' in cl.get(url,base_url=m.ORIGIN).get_data(as_text=True),(role,url)
                     with cl.session_transaction(base_url=m.ORIGIN) as sess:
                         before=(sess["demo_key"],sess["uid"])
@@ -1205,11 +1213,14 @@ def install(m):
                     switch(role)
                     for design in ("editorial","world"):
                         cl.get("/community-design/"+design,query_string={"next":"/cabinet"},base_url=m.ORIGIN)
-                        for url in ("/cabinet","/community-hub/profile"):
+                        for url in ("/cabinet","/community-hub/profile","/id","/demo/profile"):
                             page=cl.get(url,base_url=m.ORIGIN)
                             h=page.get_data(as_text=True)
                             assert page.status_code==200 and 'data-rc-role="'+role+'"' in h,(role,design,url)
                             assert 'data-community-design="'+design+'"' in h and "Студия контента" in h,(role,design,url)
+                            assert "Открыть персональный кабинет" not in h and "/demo/profile?edit=1" in h,(role,design,url)
+                        edit=cl.get("/demo/profile?edit=1",base_url=m.ORIGIN)
+                        assert edit.status_code==200 and "Изменить тестовые сведения" in edit.get_data(as_text=True),(role,design)
                     cl.get("/community-new/editorial",base_url=m.ORIGIN)
                 switch("ambassador")
                 t=token("/demo/studio")
@@ -1224,7 +1235,7 @@ def install(m):
                 assert cl.post("/demo/studio/"+did+"/delete",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"confirm":"1"}).status_code==404
                 assert app.test_client().get("/demo/studio",base_url=m.ORIGIN).status_code==403
                 assert app.test_client().get("/community-help",base_url=m.ORIGIN).status_code==200
-                print("PET DEMO SELFTEST PASS 3.4: role cabinets, content drafts and ownership, habitat tabs themed, planner isolated, unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                print("PET DEMO SELFTEST PASS 3.4.1: direct ID and profile cabinets, role cabinets, content drafts and ownership, habitat tabs themed, planner isolated, unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()
