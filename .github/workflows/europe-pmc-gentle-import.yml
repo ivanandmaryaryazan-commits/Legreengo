@@ -1,0 +1,40 @@
+name: Europe PMC gentle rodent literature import
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/europe-pmc-gentle-import.yml']
+permissions:
+  contents: write
+concurrency:
+  group: europe-pmc-rodent-incremental
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: importer
+      - uses: actions/checkout@v4
+        with:
+          ref: science/offline-vet-kb
+          path: science-stage
+      - name: Fetch small sequential batches
+        run: python importer/community04/science_epmc_incremental.py science-stage
+      - name: Save progress in isolated science branch
+        working-directory: science-stage
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add community04/science_data/expansion
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Incremental Europe PMC research checkpoint"
+            git push origin HEAD:science/offline-vet-kb
+          fi
