@@ -87,7 +87,7 @@ jobs:
                   doi=d["doi"] or "";pmid=d["pmid"] or "";pmcid=d["pmcid"] or ""
                   from urllib.parse import quote
                   url="https://pubmed.ncbi.nlm.nih.gov/"+quote(pmid,safe="")+"/" if pmid else "https://doi.org/"+quote(doi,safe="/") if doi else "https://europepmc.org/articles/"+quote(pmcid,safe="") if pmcid else "https://europepmc.org/search?query="+quote(title)
-                  out.execute("INSERT INTO review VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",(sid,title,d["authors"],d["journal"],d["year"],doi,pmid,pmcid,url,st,tp,kind,context,score,", ".join(sorted(flags)) or "no title marker",has_text,"unreviewed"))
+                  out.execute("INSERT INTO review VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",(sid,title,d["authors"],d["journal"],d["year"],doi,pmid,pmcid,url,st,tp,kind,context,score,", ".join(sorted(flags)) or "no title marker",has_text,"unreviewed"))
                   out.execute("INSERT INTO search VALUES(?,?,?,?,?,?)",(sid,title,d["authors"] or "",d["journal"] or "",idx,tp))
                   groups[context]+=1
                   priorities[str(score)]+=1
