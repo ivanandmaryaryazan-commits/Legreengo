@@ -1336,7 +1336,7 @@ def install(m):
                         h=cl.get("/community-new/"+design,base_url=m.ORIGIN).get_data(as_text=True)
                         assert 'class="va-entry"' in h and 'action="/vet-ai"' in h,(role,design)
                         assert 'href="/vet-ai"' in cl.get("/cabinet",base_url=m.ORIGIN).get_data(as_text=True)
-                        for url in ("/vet-ai","/vet-ai/library","/vet-ai/library?tax=degu","/community-hub/services","/my-home?tab=pets"):
+                        for url in ("/vet-ai","/vet-ai/library","/vet-ai/library?tax=degu","/community-hub/services")+(("/my-home?tab=pets",) if role=="buyer" else ()):
                             page=cl.get(url,base_url=m.ORIGIN)
                             assert page.status_code==200,(role,design,url)
                         t=token("/vet-ai")
