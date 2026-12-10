@@ -1,0 +1,28 @@
+{
+  "queries": {
+    "hamster:clinical:2022": "AoIIQDUsSig1Mjc1ODE2Nw==",
+    "rat:clinical:2022": "AoIIQF6XUCg1MzIzMzA0NA=="
+  },
+  "round": 2,
+  "not_before": 1796943291,
+  "blocked": false,
+  "runs": 1,
+  "last_batch": [
+    {
+      "query": "hamster:clinical:2022",
+      "received": 50,
+      "new": 0,
+      "hits": 1182
+    },
+    {
+      "query": "rat:clinical:2022",
+      "received": 50,
+      "new": 4,
+      "hits": 290
+    }
+  ],
+  "last_status": "Network timeout: cooling down",
+  "new_records": 4,
+  "new_texts": 0,
+  "last_checked": "2026-12-10T16:54:51.435790+00:00"
+}
