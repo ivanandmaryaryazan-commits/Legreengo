@@ -63,6 +63,7 @@ def install(m,demo_path,demo_user,task_counts):
             b+='<p class="rc-demo">Демонстрационный кабинет · все сведения и услуги условны.</p><div class="rc-metrics">'+''.join('<a href="'+url+'"><strong>'+str(n[k])+'</strong><span>'+label+'</span></a>' for k,label,url in [("today","На сегодня","/demo/tasks?filter=today"),("open","Открытые дела","/demo/tasks"),("bookings","Записи и заявки","/bookings"),("posts","Публикации","/demo/publications")])+'</div>'
         if role=="buyer":
             b+='<section class="rc-help"><div>'+m.icon("VET")+'<div><h2>Нужна помощь питомцу?</h2><p>Если состояние срочное, обращайтесь непосредственно в ветеринарную клинику. Демо не оказывает медицинскую помощь.</p></div></div><a href="/community-help">Как найти помощь →</a></section>'
+        b+='<section class="va-entry va-compact"><div class="va-entry-head"><span class="va-entry-mark">'+m.icon("VET")+'</span><div><small>LEGREENGO · VET AI</small><h2>'+("Помощь вашему питомцу" if role=="buyer" else "Научная библиотека и ветеринарная помощь")+'</h2></div></div><p>Научные сведения по грызунам и предварительный маршрут помощи.</p><div class="va-links"><a href="/vet-ai">Открыть Vet AI →</a><a href="/vet-ai/library">Научная библиотека</a></div></section>'
         for title,items in groups:
             if not items:continue
             b+='<section class="rc-section"><h2>'+esc(title)+'</h2><div class="rc-grid">'+''.join(tile(*t) for t in items)+'</div></section>'
