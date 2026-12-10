@@ -302,3 +302,39 @@ html[data-lg-header="shared"] body.public-body header a.lg-header-brand{font-siz
 html[data-lg-header="shared"] .lg-header-row{min-height:44px}
 html[data-lg-header="shared"] body.public-body main{padding-top:8px!important}
 }
+
+/* Vet AI · integrated research and owner help, no new navigation tab. */
+.va-entry,.va-root .va-panel,.va-root .va-hero,.va-result,.va-warning{box-sizing:border-box;min-width:0;border:1px solid #e0eded;border-radius:20px;padding:clamp(16px,2.4vw,27px);background:#fff;margin:14px 0;color:#253039}
+.va-entry{background:linear-gradient(115deg,#e9f8f8,#f9fdfd);margin:14px 0 20px}
+.va-entry-head{display:flex;align-items:center;gap:12px}
+.va-entry-mark{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:14px;background:#d7f0f0;color:#00858c}
+.va-entry-mark svg{width:25px;height:25px}
+.va-entry-head small,.va-hero small{font-size:11px;letter-spacing:.055em;font-weight:650;color:#00858c}
+.va-entry h2,.va-root h2{margin:4px 0 8px;font-size:clamp(19px,2vw,25px);line-height:1.2;letter-spacing:-.025em}
+.va-entry p,.va-root p{font-size:14px;color:#53656a;margin:8px 0 12px;line-height:1.5;overflow-wrap:anywhere}
+.va-entry form{display:flex!important;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:12px 0!important}
+.va-entry-label{display:flex!important;flex-direction:column;flex:1 1 270px;gap:5px;font-size:12px;color:#52666b}
+.va-entry-label input,.va-root input:not([type=checkbox]):not([type=hidden]),.va-root textarea,.va-root select{min-width:0;width:100%;padding:12px;border:1px solid #dfe9e9;border-radius:12px;background:#fff;color:#253039;box-sizing:border-box;font:inherit}
+.va-entry form button,.va-root form button{min-height:44px;border:0;border-radius:12px!important;background:#00858c!important;color:white!important;padding:12px 20px;font-weight:650;cursor:pointer}
+.va-entry-foot,.va-links{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.va-entry-foot span,.va-status{font-size:12px;color:#586d70}
+.va-entry a,.va-root a{color:#007b82;font-weight:620;text-decoration:none}
+.va-entry a:hover,.va-root a:hover{text-decoration:underline}
+.va-root{max-width:1100px;margin:0 auto;min-width:0}
+.va-root .va-hero{background:linear-gradient(115deg,#e5f7f7,#fff)}
+.va-hero h1{font-size:clamp(30px,4vw,48px);line-height:1.1;margin:7px 0}
+.va-status{padding:9px 12px;border-radius:10px;background:#fff}
+.va-warning,.va-result.urgent{border-color:#edcccc;background:#fff4f3;color:#76332e}
+.va-result.contact{background:#fffbf3;border-color:#ede1c5}
+.va-result p,.va-result li{color:inherit}
+.va-check{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;border:1px solid #e2eeee;border-radius:12px;padding:12px;margin:15px 0}
+.va-check label{display:flex;align-items:flex-start;gap:7px;line-height:1.4}
+.va-check input{flex:none;margin-top:3px;accent-color:#00858c}
+.va-root textarea{min-height:115px;resize:vertical}
+.va-root form label:not(.va-check label){display:grid;gap:5px;margin:8px 0}
+.va-library{display:grid;gap:10px}
+.va-library article,.va-panel article{border:1px solid #e4eeee;border-radius:14px;background:#fff;padding:16px;margin:6px 0;overflow-wrap:anywhere}
+.va-library h3{margin:5px 0;font-size:17px}
+.va-library small{color:#617477}
+.va-prose{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+@media(max-width:600px){.va-entry,.va-root .va-panel,.va-root .va-hero,.va-result,.va-warning{padding:15px;border-radius:16px;margin:10px 0 14px}.va-entry form{display:grid!important;grid-template-columns:minmax(0,1fr)}.va-entry form button{width:100%}.va-entry-foot{gap:6px}.va-check{grid-template-columns:minmax(0,1fr)}}

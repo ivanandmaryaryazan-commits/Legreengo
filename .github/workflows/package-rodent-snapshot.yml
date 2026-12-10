@@ -1,0 +1,47 @@
+name: Package vetted-license research snapshot
+on:
+  push:
+    branches: [science/offline-vet-kb]
+    paths: ['.github/workflows/package-rodent-snapshot.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: science/offline-vet-kb
+      - uses: actions/download-artifact@v4
+        with:
+          name: rodent-literature-pilot
+          run-id: 48545583037
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/biblio
+      - uses: actions/download-artifact@v4
+        with:
+          name: rodent-open-text-pilot
+          run-id: 48547388421
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/texts
+      - name: Validate and commit read-only research snapshot
+        run: |
+          mkdir -p community04/science_data
+          python - <<'PY'
+          import sqlite3, shutil, pathlib
+          dest=pathlib.Path('community04/science_data')
+          for file,table,n in [('/tmp/biblio/rodent_pilot.sqlite3','works',8161),('/tmp/texts/rodent_open_texts.sqlite3','texts',3)]:
+              with sqlite3.connect(file) as c:
+                  assert c.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
+                  assert c.execute('SELECT count(*) FROM '+table).fetchone()[0]==n
+                  if table=='texts':
+                      assert all(x[0] in ('https://creativecommons.org/licenses/by/4.0/','https://creativecommons.org/publicdomain/zero/1.0/') for x in c.execute('SELECT license_url FROM texts'))
+              shutil.copyfile(file,dest/pathlib.Path(file).name)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add community04/science_data
+          git commit -m "Store validated research bibliography and licensed text snapshot"
+          git push origin HEAD:science/offline-vet-kb

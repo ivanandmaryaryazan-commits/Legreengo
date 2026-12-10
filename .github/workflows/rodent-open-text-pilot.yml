@@ -1,0 +1,94 @@
+name: Rodent open access text pilot
+on:
+  push:
+    branches: [science/offline-vet-kb]
+    paths: ['.github/workflows/rodent-open-text-pilot.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rodent-literature-pilot
+          run-id: 48545583037
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: pilot
+      - name: Fetch explicitly licensed research prose
+        run: |
+          python - <<'PY'
+          import sqlite3, urllib.request, xml.etree.ElementTree as ET, re, time, json, hashlib, collections
+          c=sqlite3.connect('pilot/rodent_pilot.sqlite3')
+          rows=c.execute("SELECT id,pmcid,title,authors,doi,year FROM works WHERE oa_flag='Y' AND pmcid IS NOT NULL AND lower(coalesce(kind,'')) NOT LIKE '%retracted%' AND lower(coalesce(kind,'')) NOT LIKE '%retraction%' AND lower(coalesce(kind,'')) NOT LIKE '%preprint%'").fetchall()
+          # Prioritize pet-specific and veterinary titles, but retain taxonomic diversity.
+          tags=collections.defaultdict(list)
+          for sid,tax in c.execute('SELECT DISTINCT id,taxon FROM tags'):tags[sid].append(tax)
+          def score(r):
+              t=r[2].lower()
+              return sum(x in t for x in ('pet ','companion','veterinary','clinical','husbandry','welfare','housing','dentistry','dental','chinchilla','degu','guinea pig'))
+          groups=collections.defaultdict(list)
+          for r in sorted(rows,key=score,reverse=True):
+              tax=tags[r[0]][0] if tags[r[0]] else 'other'
+              groups[tax].append(r)
+          selected=[]
+          while groups and len(selected)<200:
+              for tax in list(groups):
+                  selected.append(groups[tax].pop(0))
+                  if not groups[tax]: del groups[tax]
+                  if len(selected)>=200:break
+          allowed={'https://creativecommons.org/licenses/by/4.0/','https://creativecommons.org/publicdomain/zero/1.0/'}
+          output=sqlite3.connect('rodent_open_texts.sqlite3')
+          output.executescript('CREATE TABLE texts(id TEXT PRIMARY KEY,pmcid TEXT,title TEXT,authors TEXT,doi TEXT,year TEXT,license_url TEXT,sha256 TEXT,body TEXT); CREATE TABLE attempts(id TEXT PRIMARY KEY,pmcid TEXT,status TEXT);')
+          def parse(raw):
+              if len(raw)>12_000_000 or re.search(br'<!ENTITY',raw,re.I):raise ValueError('unsafe XML')
+              root=ET.fromstring(raw); links=set()
+              for lic in root.findall('./front/article-meta/permissions/license'):
+                  for el in lic.iter():
+                      for k,v in el.attrib.items():
+                          if k.endswith('href') and 'creativecommons.org/' in v:links.add(v.strip().replace('http://','https://').rstrip('/')+'/')
+              if len(links)!=1 or not links.issubset(allowed):return None,None
+              body=root.find('./body')
+              if body is None:return None,None
+              texts=[]
+              def walk(e):
+                  if e.tag in ('fig','table-wrap','supplementary-material','media','graphic','boxed-text'):return
+                  if e.tag in ('p','title'):
+                      t=' '.join(''.join(e.itertext()).split())
+                      if t:texts.append(t)
+                  else:
+                      for ch in e:walk(ch)
+              walk(body);return next(iter(links)),'\n\n'.join(texts)
+          counts=collections.Counter(); consecutive=0
+          for sid,pmcid,title,authors,doi,year in selected:
+              status='error'
+              try:
+                  if not re.fullmatch(r'PMC\d+',pmcid):raise ValueError('invalid identifier')
+                  url='https://www.ebi.ac.uk/europepmc/webservices/rest/'+pmcid+'/fullTextXML'
+                  with urllib.request.urlopen(url,timeout=25) as response:raw=response.read(12_000_001)
+                  lic,body=parse(raw)
+                  if lic and body:
+                      output.execute('INSERT INTO texts VALUES(?,?,?,?,?,?,?,?,?)',(sid,pmcid,title,authors,doi,year,lic,hashlib.sha256(raw).hexdigest(),body));status='stored'
+                  else:status='license_or_text_not_eligible'
+                  consecutive=0
+              except Exception as e:
+                  status='error:'+type(e).__name__;consecutive+=1
+              output.execute('INSERT INTO attempts VALUES(?,?,?)',(sid,pmcid,status));output.commit()
+              counts[status]+=1
+              if sum(counts.values())%20==0:print('PROGRESS',dict(counts),flush=True)
+              if consecutive>=5:break
+              time.sleep(.8)
+          summary={'selected':len(selected),'attempted':sum(counts.values()),'stored':counts['stored'],'counts':dict(counts),'integrity':output.execute('PRAGMA integrity_check').fetchone()[0]}
+          print('TEXT_SUMMARY',json.dumps(summary),flush=True)
+          with open('rodent_open_texts_summary.json','w') as f:json.dump(summary,f)
+          output.close();c.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rodent-open-text-pilot
+          path: |
+            rodent_open_texts.sqlite3
+            rodent_open_texts_summary.json
+          retention-days: 7
