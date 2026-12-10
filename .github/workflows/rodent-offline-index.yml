@@ -1,0 +1,116 @@
+name: Rodent science offline indexing
+on:
+  push:
+    branches: [science/offline-vet-kb]
+    paths: ['.github/workflows/rodent-offline-index.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: europe-pmc-rodent-incremental
+  cancel-in-progress: false
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: science/offline-vet-kb
+      - name: Build offline review queue and searchable catalogue without contacting Europe PMC
+        run: |
+          python - <<'PY'
+          import sqlite3, pathlib, json, re, collections, csv
+          root=pathlib.Path("community04/science_data")
+          output=root/"review"
+          output.mkdir(exist_ok=True)
+          def connect(path):
+              c=sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True)
+              c.row_factory=sqlite3.Row
+              return c
+          a=connect(root/"rodent_pilot.sqlite3")
+          b=connect(root/"expansion/incremental.sqlite3")
+          t=connect(root/"rodent_open_texts.sqlite3")
+          textids={str(r["pmcid"]).upper() for r in t.execute("SELECT pmcid FROM texts")}
+          textids.update(str(r["pmcid"]).upper() for r in b.execute("SELECT pmcid FROM texts"))
+          path=output/"review_index.sqlite3"
+          if path.exists():path.unlink()
+          out=sqlite3.connect(path)
+          out.executescript("""
+          CREATE TABLE review(id TEXT PRIMARY KEY, title TEXT NOT NULL, authors TEXT, journal TEXT, year TEXT, doi TEXT, pmid TEXT, pmcid TEXT, source_url TEXT, taxa TEXT, topics TEXT, pub_type TEXT, candidate_context TEXT, priority INTEGER, reason TEXT, licensed_text INTEGER, review_status TEXT NOT NULL CHECK(review_status='unreviewed'));
+          CREATE VIRTUAL TABLE search USING fts5(id UNINDEXED,title,authors,journal,taxa,topics,tokenize='unicode61');
+          CREATE INDEX review_priority ON review(priority DESC,year DESC);
+          """)
+          tags=collections.defaultdict(lambda:[set(),set()])
+          for c in (a,b):
+              for r in c.execute("SELECT id,taxon,topic FROM tags"):
+                  tags[r["id"]][0].add(r["taxon"])
+                  tags[r["id"]][1].add(r["topic"])
+          labels={"hamster":"хомяк хомяки hamster","rat":"крыса крысы rat","mouse":"мышь мыши mouse","guinea_pig":"морская свинка guinea pig","chinchilla":"шиншилла chinchilla","degu":"дегу degu","gerbil":"песчанка gerbil","other":"другие грызуны rodent"}
+          rx={
+            "retraction":r"\bretract(?:ion|ed)\b|withdrawn",
+            "companion":r"\b(?:pet|companion|fancy|captive)\b|exotic mammal",
+            "veterinary":r"\bveterinar\w*|\bclinical (?:case|presentation|findings|records|practice)|case report|retrospective stud|dental disease",
+            "welfare":r"\bhusbandry\b|\bwelfare\b|\bhousing\b|\benrichment\b|\bbedding\b|\bfeeding\b|\bdiet\b|\bnutrition\b|\bsubstrate\b|\brunning wheel\b",
+            "laboratory":r"\blaboratory\b|\bmurine\b|\bmouse model\b|\brat model\b|\bknockout\b|\bxenograft\b|\btransgenic\b|\binduced\b|\bin vitro\b"
+          }
+          groups=collections.Counter()
+          priorities=collections.Counter()
+          species=collections.Counter()
+          types=collections.Counter()
+          oa_candidates=0
+          seen=set()
+          for c,table in ((a,"works"),(b,"records")):
+              for r in c.execute("SELECT id,title,authors,journal,year,doi,pmid,pmcid,kind,oa_flag FROM "+table):
+                  d=dict(r)
+                  sid=d["id"]
+                  if sid in seen:continue
+                  seen.add(sid)
+                  title=d["title"] or ""
+                  kind=d["kind"] or ""
+                  combined=title+" "+kind
+                  flags={k for k,v in rx.items() if re.search(v,combined,re.I)}
+                  score=0
+                  if "retraction" in flags:context="excluded_retraction_marker";score=-100
+                  elif "companion" in flags:context="companion_candidate";score=50
+                  elif "veterinary" in flags:context="clinical_candidate";score=40
+                  elif "welfare" in flags:context="husbandry_candidate";score=30
+                  elif "laboratory" in flags:context="laboratory_candidate";score=5
+                  else:context="uncertain";score=10
+                  if "laboratory" in flags and context not in ("excluded_retraction_marker","laboratory_candidate"):score-=15
+                  if re.search(r"preprint",kind,re.I) and score>=0:score-=10
+                  has_text=int((d["pmcid"] or "").upper() in textids)
+                  if has_text and score>=0:score+=3
+                  taxa,topics=tags[sid]
+                  st=" ".join(sorted(taxa));tp=" ".join(sorted(topics))
+                  idx=" ".join(labels.get(x,x) for x in sorted(taxa))
+                  doi=d["doi"] or "";pmid=d["pmid"] or "";pmcid=d["pmcid"] or ""
+                  from urllib.parse import quote
+                  url="https://pubmed.ncbi.nlm.nih.gov/"+quote(pmid,safe="")+"/" if pmid else "https://doi.org/"+quote(doi,safe="/") if doi else "https://europepmc.org/articles/"+quote(pmcid,safe="") if pmcid else "https://europepmc.org/search?query="+quote(title)
+                  out.execute("INSERT INTO review VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",(sid,title,d["authors"],d["journal"],d["year"],doi,pmid,pmcid,url,st,tp,kind,context,score,", ".join(sorted(flags)) or "no title marker",has_text,"unreviewed"))
+                  out.execute("INSERT INTO search VALUES(?,?,?,?,?,?)",(sid,title,d["authors"] or "",d["journal"] or "",idx,tp))
+                  groups[context]+=1
+                  priorities[str(score)]+=1
+                  types[kind or "unknown"]+=1
+                  species.update(taxa)
+                  if d["oa_flag"]=="Y" and pmcid and not has_text and score>=30 and not re.search(r"preprint",kind,re.I):oa_candidates+=1
+          out.commit()
+          assert out.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
+          assert out.execute("SELECT count(*) FROM search").fetchone()[0]==len(seen)
+          assert out.execute("SELECT count(*) FROM review WHERE review_status!='unreviewed'").fetchone()[0]==0
+          with open(output/"priority_review.csv","w",encoding="utf-8-sig",newline="") as f:
+              cur=out.execute("SELECT id,title,year,pub_type,candidate_context,priority,reason,source_url,licensed_text,review_status FROM review ORDER BY priority DESC,year DESC,id")
+              w=csv.writer(f);w.writerow([x[0] for x in cur.description]);w.writerows(cur)
+          summary={"records":len(seen),"groups":dict(groups),"species":dict(species),"publication_types":dict(types),"licensed_text_matches":out.execute("SELECT count(*) FROM review WHERE licensed_text=1").fetchone()[0],"priority_open_access_candidates":oa_candidates,"reviewed_clinical_facts":0,"integrity":"ok","method":"Title/type keyword triage only; priority is a review queue, not evidence grade. No network calls, no diagnoses."}
+          (output/"summary.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding="utf-8")
+          print("INDEX_SUMMARY",json.dumps(summary,ensure_ascii=False),flush=True)
+          out.close();a.close();b.close();t.close()
+          PY
+      - name: Save review catalogue to science branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add community04/science_data/review
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Index rodent research and create unreviewed priority queue"
+          git push origin HEAD:science/offline-vet-kb
