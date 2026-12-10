@@ -1,0 +1,43 @@
+name: Community Vet AI live smoke check
+on:
+  push:
+    branches: [science/offline-vet-kb]
+    paths: ['.github/workflows/vet-ai-live-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify live public routes and isolated demo profiles
+        run: |
+          python - <<'PY'
+          import urllib.request as u, urllib.parse as p, http.cookiejar, re
+          root="https://pet-community-zwve.onrender.com"
+          browser=u.build_opener(u.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+          def get(path,data=None):
+              req=u.Request(root+path,data=None if data is None else p.urlencode(data).encode(),headers={"User-Agent":"LEGREENGO smoke check","Origin":root,"Referer":root+path})
+              with browser.open(req,timeout=80) as r:
+                  assert r.status==200,(path,r.status)
+                  return r.read().decode()
+          def token(path):
+              return re.search(r'name="csrf" value="([^"]+)"',get(path)).group(1)
+          h=get("/vet-ai/library")
+          assert "Научная библиотека" in h and "8161" in h
+          print("PASS library 8161",flush=True)
+          assert "Найдено:" in get("/vet-ai/library?tax=degu")
+          assert "Vet AI" in get("/vet-ai")
+          assert "Свяжитесь с ветеринарной клиникой сейчас" in get("/vet-ai",{"csrf":token("/vet-ai"),"stage":"assess","species":"rat","description":"задыхается"})
+          print("PASS urgent rule",flush=True)
+          for role in ("buyer","doctor","clinic","breeder","ambassador","store","organizer"):
+              get("/demo-roles",{"csrf":token("/demo-roles"),"role":role})
+              for theme in ("editorial","world"):
+                  h=get("/community-new/"+theme)
+                  assert 'class="va-entry"' in h and 'action="/vet-ai"' in h,(role,theme)
+                  assert 'href="/vet-ai"' in get("/cabinet"),(role,theme)
+                  assert 'href="/vet-ai"' in get("/community-hub/services"),(role,theme)
+              if role=="buyer": assert 'href="/vet-ai"' in get("/my-home?tab=pets")
+              print("PASS",role,"both themes",flush=True)
+          print("SMOKE PASS",flush=True)
+          PY
