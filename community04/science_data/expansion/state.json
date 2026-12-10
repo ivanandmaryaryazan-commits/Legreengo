@@ -1,28 +1,30 @@
 {
   "queries": {
     "hamster:clinical:2022": "AoIIQDUsSig1Mjc1ODE2Nw==",
-    "rat:clinical:2022": "AoIIQF6XUCg1MzIzMzA0NA=="
+    "rat:clinical:2022": "AoIIQF6XUCg1MzIzMzA0NA==",
+    "mouse:clinical:2022": "AoIIQEoZKSg1MjU2NDAyMw==",
+    "guinea_pig:clinical:2022": "AoIIQJiACyg1NDEyODY5NA=="
   },
-  "round": 2,
-  "not_before": 1796943291,
+  "round": 4,
+  "not_before": 1796967409,
   "blocked": false,
-  "runs": 1,
+  "runs": 2,
   "last_batch": [
     {
-      "query": "hamster:clinical:2022",
+      "query": "mouse:clinical:2022",
       "received": 50,
       "new": 0,
-      "hits": 1182
+      "hits": 280
     },
     {
-      "query": "rat:clinical:2022",
+      "query": "guinea_pig:clinical:2022",
       "received": 50,
-      "new": 4,
-      "hits": 290
+      "new": 1,
+      "hits": 614
     }
   ],
   "last_status": "Network timeout: cooling down",
-  "new_records": 4,
+  "new_records": 5,
   "new_texts": 0,
-  "last_checked": "2026-12-10T16:54:51.435790+00:00"
+  "last_checked": "2026-12-10T23:36:49.509727+00:00"
 }
