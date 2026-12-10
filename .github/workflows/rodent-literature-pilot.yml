@@ -1,0 +1,90 @@
+name: Rodent literature import pilot
+on:
+  push:
+    branches: [science/offline-vet-kb]
+    paths: ['.github/workflows/rodent-literature-pilot.yml']
+permissions:
+  contents: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Fetch bibliographic records from Europe PMC
+        shell: bash
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.parse, json, sqlite3, time, csv, re
+          taxa={
+            'hamster':['hamster','Mesocricetus','Phodopus','Cricetulus'],
+            'rat':['Rattus norvegicus','pet rat','fancy rat','companion rat'],
+            'mouse':['Mus musculus','pet mouse','pet mice'],
+            'guinea_pig':['guinea pig','Cavia porcellus'],
+            'chinchilla':['chinchilla'],
+            'degu':['degu','Octodon degus'],
+            'gerbil':['gerbil','Meriones'],
+            'other':['pet rodents','companion rodents','capybara','prairie dog','dormouse','jerboa']
+          }
+          topics={'clinical':['veterinary','clinical','pet','disease','diagnosis','treatment','dentistry','anesthesia','surgery'],
+                  'husbandry':['welfare','housing','husbandry','enrichment','bedding','nutrition','diet','behavior','behaviour','reproduction']}
+          def expr(words):
+              return '('+' OR '.join('TITLE_ABS:"'+w+'"' for w in words)+')'
+          c=sqlite3.connect('rodent_pilot.sqlite3')
+          c.executescript('CREATE TABLE works(id TEXT PRIMARY KEY,title TEXT,year TEXT,authors TEXT,journal TEXT,doi TEXT,pmid TEXT,pmcid TEXT,url TEXT,kind TEXT,oa_flag TEXT,review_status TEXT DEFAULT "candidate"); CREATE TABLE tags(id TEXT,taxon TEXT,topic TEXT,PRIMARY KEY(id,taxon,topic)); CREATE TABLE runs(taxon TEXT,topic TEXT,hits INT,received INT,cursor TEXT,status TEXT);')
+          errors=0
+          for tax,words in taxa.items():
+              for topic,terms in topics.items():
+                  query=expr(words)+' AND '+expr(terms)
+                  cursor='*'; hits=0; received=0; status='partial'
+                  try:
+                      for _ in range(3):
+                          params={'query':query,'format':'json','resultType':'lite','pageSize':250,'cursorMark':cursor}
+                          url='https://www.ebi.ac.uk/europepmc/webservices/rest/search?'+urllib.parse.urlencode(params)
+                          for attempt in range(3):
+                              try:
+                                  with urllib.request.urlopen(url,timeout=30) as resp: d=json.load(resp)
+                                  break
+                              except Exception:
+                                  if attempt==2: raise
+                                  time.sleep(2**attempt)
+                          hits=d.get('hitCount',0); rows=d.get('resultList',{}).get('result',[])
+                          for r in rows:
+                              sid=str(r.get('source'))+':'+str(r.get('id'))
+                              doi=(r.get('doi') or '').strip().lower()
+                              pmid=r.get('pmid') or (r.get('id') if r.get('source')=='MED' else None)
+                              pmcid=r.get('pmcid')
+                              if doi or pmid or pmcid:
+                                  existing=c.execute('SELECT id FROM works WHERE (doi<>"" AND doi=?) OR (pmid IS NOT NULL AND pmid=?) OR (pmcid IS NOT NULL AND pmcid=?)',(doi,pmid,pmcid)).fetchall()
+                                  if len(existing)>1: continue
+                                  if existing: sid=existing[0][0]
+                              link='https://pubmed.ncbi.nlm.nih.gov/'+str(pmid)+'/' if pmid else 'https://doi.org/'+doi if doi else 'https://europepmc.org/article/'+str(r.get('source'))+'/'+str(r.get('id'))
+                              c.execute('INSERT OR IGNORE INTO works(id,title,year,authors,journal,doi,pmid,pmcid,url,kind,oa_flag) VALUES(?,?,?,?,?,?,?,?,?,?,?)',(sid,r.get('title'),r.get('pubYear'),r.get('authorString'),r.get('journalTitle'),doi,pmid,pmcid,link,r.get('pubType'),r.get('isOpenAccess')))
+                              c.execute('INSERT OR IGNORE INTO tags VALUES(?,?,?)',(sid,tax,topic))
+                          received+=len(rows)
+                          nxt=d.get('nextCursorMark')
+                          c.commit()
+                          if not rows or not nxt or nxt==cursor:
+                              status='complete'; break
+                          cursor=nxt;time.sleep(0.7)
+                  except Exception as e:
+                      errors+=1;status='error:'+type(e).__name__
+                  c.execute('INSERT INTO runs VALUES(?,?,?,?,?,?)',(tax,topic,hits,received,cursor,status));c.commit()
+                  print('IMPORT',tax,topic,'hits',hits,'received',received,status,flush=True)
+                  if errors>=3: break
+              if errors>=3: break
+          count=c.execute('SELECT count(*) FROM works').fetchone()[0]
+          with open('rodent_pilot_summary.json','w') as f:json.dump({'unique_records':count,'runs':c.execute('SELECT * FROM runs').fetchall(),'status':'candidate bibliography; not clinically reviewed'},f,ensure_ascii=False)
+          with open('rodent_pilot.csv','w',encoding='utf-8-sig',newline='') as f:
+              w=csv.writer(f);cur=c.execute('SELECT * FROM works');w.writerow([x[0] for x in cur.description]);w.writerows(cur)
+          print('UNIQUE_RECORDS',count,flush=True)
+          print('INTEGRITY',c.execute('PRAGMA integrity_check').fetchone()[0],flush=True)
+          c.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rodent-literature-pilot
+          path: |
+            rodent_pilot.sqlite3
+            rodent_pilot.csv
+            rodent_pilot_summary.json
+          retention-days: 7
