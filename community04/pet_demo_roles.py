@@ -788,7 +788,7 @@ def install(m):
         # The existing desktop sidebar remains; the mobile menu exposes the same routes.
         # Native details works without the legacy menu script.
         items=[(ico,label,url) for key,ico,label,url in nav_primary()]
-        items+=nav_tools(u)+[("GRID","Настройки оформления","/community-hub/settings")]
+        items+=nav_tools(u)+[("VET","Vet AI","/vet-ai"),("GRID","Настройки оформления","/community-hub/settings")]
         if not current and not u:items.append(("USER","Демо-профили","/demo-roles"))
         seen=set();links=[]
         for ico,label,url in items:
@@ -810,7 +810,7 @@ def install(m):
         if section=="profile" and u and u["role"] in NAMES:
             return render_role_cabinet(u)
         groups={
-            "services":("Сервисы","Все возможности в одном месте",[("VET","Ветеринары","/catalog?role=doctor"),("CLINIC","Клиники","/catalog?role=clinic"),("BREED","Заводчики","/catalog?role=breeder"),("SPACE","3D-пространство","/my-home"),("SHOP","Маркет","/?view=directory"),("EDU","Академия","/?view=academy"),("LAB","Лаборатория","/structure/workshop"),("GRID","Карта сервисов","/structure/orbit")]),
+            "services":("Сервисы","Все возможности в одном месте",[("VET","Vet AI · Помощь питомцу","/vet-ai"),("EDU","Научная библиотека","/vet-ai/library"),("VET","Ветеринары","/catalog?role=doctor"),("CLINIC","Клиники","/catalog?role=clinic"),("BREED","Заводчики","/catalog?role=breeder"),("SPACE","3D-пространство","/my-home"),("SHOP","Маркет","/?view=directory"),("EDU","Академия","/?view=academy"),("LAB","Лаборатория","/structure/workshop"),("GRID","Карта сервисов","/structure/orbit")]),
             "club":("Клуб","Общение, знания и события",[("CLUB","Лента сообщества","/community-new/feed"),("CLUB","Обсуждения","/structure/club"),("EDU","Журнал","/structure/journal"),("VET","Советы специалистов","/structure/journal?edition=expert"),("EVENT","Мероприятия","/?view=events"),("CARE","Истории питомцев","/structure/club?filter=owners")]),
             "profile":("Профиль","Ваши сведения и рабочие инструменты",[("USER","Мой профиль","/demo/profile" if u and demo_path() else "/id")]+nav_tools(u)+[("GRID","Настройки оформления","/community-hub/settings")]),
             "settings":("Настройки оформления","Два дизайна, одна учётная запись",[("GRID","Сообщество","/community-design/editorial?next=/community-hub/settings"),("GRID","Мой мир","/community-design/world?next=/community-hub/settings"),("USER","Мой профиль","/id")]),
@@ -840,6 +840,8 @@ def install(m):
         new_white=unified and (not planner or habitat_panel)
         inner_nav=unified and not community_home_route()
         public_kind="planner" if planner else "legacy" if legacy or request.args.get("view") else "native"
+        if unified and habitat=="pets":
+            body='<section class="va-entry va-compact"><h2>Vet AI · Здоровье питомца</h2><p>Помощь по описанию состояния и научная библиотека.</p><a href="/vet-ai">Открыть помощника →</a></section>'+body
         if unified and (not cw_body or 'data-cw-mode="feed"' in body or 'data-cw-mode="journal"' in body):
             body=community_sectionbar(title,u,design,planner and not habitat_panel)+body
         elif not unified and not archive and not planner and not living_body:
@@ -882,7 +884,7 @@ def install(m):
         if unified:
             scope="planner" if planner and not habitat_panel else "home" if cw_body and not inner_nav else "section"
             html=html.replace("<html",'<html data-community-design="'+design+'" data-community-scope="'+scope+'"'+(' data-lg-habitat="'+habitat+'"' if habitat else ""),1)
-            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-unified.css?v=3.4.6"></head>',1)
+            html=html.replace("</head>",'<link rel="stylesheet" href="/motion/pet-community-unified.css?v=3.5"></head>',1)
             if inner_nav:
                 html=html.replace("<html",'<html data-lg-navigation="inner"',1)
                 # Retain native elements for existing JS hooks, but remove their visual
@@ -945,6 +947,8 @@ def install(m):
     white_render=install_white(m,demo_path,task_counts,enter)
     from pet_role_cabinet import install as install_role_cabinet
     render_role_cabinet=install_role_cabinet(m,demo_path,demo_user,task_counts)
+    from pet_vet_ai import install as install_vet_ai
+    m.vet_ai_card=install_vet_ai(m)
     # Verify both the existing app and the extension before accepting traffic.
     def test():
         import tempfile
@@ -1120,7 +1124,7 @@ def install(m):
                         page=white_client.get(url,base_url=m.ORIGIN)
                         assert page.status_code==200,(design,url,page.status_code)
                         h=page.get_data(as_text=True)
-                        assert 'data-community-design="'+design+'"' in h and 'class="lg-sectionbar"' in h and "pet-community-unified.css?v=3.4.6" in h,(design,url)
+                        assert 'data-community-design="'+design+'"' in h and 'class="lg-sectionbar"' in h and "pet-community-unified.css?v=3.5" in h,(design,url)
                         assert 'class="lg-sectionnav"' not in h and 'class="lg-mobile-nav"' in h,(design,url)
                         assert 'class="lg-primary-nav"' in h,(design,url)
                         assert 'data-lg-header="shared"' in h and h.count('class="lg-shared-header"')==1,(design,url)
@@ -1241,7 +1245,7 @@ def install(m):
                         h=page.get_data(as_text=True)
                         assert page.status_code==200 and 'data-lg-habitat="'+tab+'"' in h,(design,tab)
                         assert 'data-community-scope="section"' in h and 'data-community-design="'+design+'"' in h,(design,tab)
-                        assert "/motion/pet-community-white.css?v=3.4.5" in h and "/motion/pet-community-unified.css?v=3.4.6" in h
+                        assert "/motion/pet-community-white.css?v=3.4.5" in h and "/motion/pet-community-unified.css?v=3.5" in h
                         assert "/motion/pet-motion.js" not in h and "/motion/lenis.min.js" not in h,(design,tab)
                         assert 'class="lg-primary-nav"' in h and 'class="lg-mobile-nav"' in h
                     h=cl.get("/my-home",base_url=m.ORIGIN).get_data(as_text=True)
@@ -1321,7 +1325,24 @@ def install(m):
                                 assert h.count('class="lg-shared-header"')==1
                                 assert h.count('class="lg-header-bell"')==1 and h.count('class="lg-header-menu"')==1
                                 assert 'class="demotop"' not in h
-                print("PET DEMO SELFTEST PASS 3.4.6: shared inner header, simplified homepage header, unified outline mobile dock, notification bell and activity overview, direct ID and profile cabinets, role cabinets, content drafts and ownership, habitat tabs themed, planner isolated, unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
+                from pet_vet_ai import totals,route_help
+                assert totals()==(8161,3)
+                assert route_help("rat","задыхается",set(),False,False)[0]=="urgent"
+                assert route_help("guinea_pig","не ест",set(),True,False)[0]=="urgent"
+                assert route_help("rat","",set(),True,False)[0]=="unknown"
+                for role in NAMES:
+                    switch(role)
+                    for design in ("editorial","world"):
+                        h=cl.get("/community-new/"+design,base_url=m.ORIGIN).get_data(as_text=True)
+                        assert 'class="va-entry"' in h and 'action="/vet-ai"' in h,(role,design)
+                        assert 'href="/vet-ai"' in cl.get("/cabinet",base_url=m.ORIGIN).get_data(as_text=True)
+                        for url in ("/vet-ai","/vet-ai/library","/vet-ai/library?tax=degu","/community-hub/services","/my-home?tab=pets"):
+                            page=cl.get(url,base_url=m.ORIGIN)
+                            assert page.status_code==200,(role,design,url)
+                        t=token("/vet-ai")
+                        page=cl.post("/vet-ai",base_url=m.ORIGIN,headers={"Origin":m.ORIGIN},data={"csrf":t,"stage":"assess","species":"rat","description":"задыхается"})
+                        assert page.status_code==200 and "Свяжитесь с ветеринарной клиникой сейчас" in page.get_data(as_text=True)
+                print("PET DEMO SELFTEST PASS 3.5: Vet AI research integration, shared inner header, simplified homepage header, unified outline mobile dock, notification bell and activity overview, direct ID and profile cabinets, role cabinets, content drafts and ownership, habitat tabs themed, planner isolated, unified five-destination navigation, unified section designs, avatar cluster, persistent two-layout comparison, editorial bento, all seven roles, 56 tasks, 41 posts, per-role task ownership, publications and cross-role feed, preserved pets and projects, sandbox isolation, staff denied, CSRF protected, local GSAP 3.15.1 assets and native fallback, planner excluded, 13 reversible themes, nine structure layouts, Living System default for seven roles, native and legacy shared shell, planner protected, archived studies, ownership-checked demo task actions and working Hairline assets, local Lenis 1.3.15 assets",flush=True)
         finally:
             m.DB=old
     test()
