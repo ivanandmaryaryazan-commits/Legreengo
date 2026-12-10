@@ -33,7 +33,7 @@ def expr(xs):return "("+" OR ".join('TITLE_ABS:"'+x+'"' for x in xs)+")"
 # Stable historical ranges prevent a rolling newest-first search from endlessly repeating.
 QUERIES=[(t,k,y,expr(names)+" AND "+expr(words)+" AND FIRST_PDATE:["+str(y)+"-01-01 TO "+str(y+4)+"-12-31]") for y in (2022,2017,2012,2007,2002,1997,1992,1987,1982,1977,1972,1967,1962,1957,1952,1947,1942,1937,1932,1927,1922) for k,words in TOPICS.items() for t,names in TAX.items()]
 ALLOWED={"https://creativecommons.org/licenses/by/4.0/","https://creativecommons.org/publicdomain/zero/1.0/"}
-c=sqlite3.connect(OUT/"incremental.sqlite3")
+c=sqlite3.connect(OUT/"incremental.sqlite3",uri=True)
 c.executescript("""
 CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY,doi TEXT,pmid TEXT,pmcid TEXT,title TEXT,year TEXT,authors TEXT,journal TEXT,kind TEXT,oa_flag TEXT,review_status TEXT DEFAULT 'candidate');
 CREATE INDEX IF NOT EXISTS ix_doi ON records(doi);
