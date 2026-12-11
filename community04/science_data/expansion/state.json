@@ -3,15 +3,23 @@
     "hamster:clinical:2022": "AoIIQDUsSig1Mjc1ODE2Nw==",
     "rat:clinical:2022": "AoIIQF6XUCg1MzIzMzA0NA==",
     "mouse:clinical:2022": "AoIIQEoZKSg1MjU2NDAyMw==",
-    "guinea_pig:clinical:2022": "AoIIQJiACyg1NDEyODY5NA=="
+    "guinea_pig:clinical:2022": "AoIIQJiACyg1NDEyODY5NA==",
+    "chinchilla:clinical:2022": "AoIIP9ypiCg0NTkwMjYyMg=="
   },
-  "round": 4,
-  "not_before": 1796993296,
+  "round": 5,
+  "not_before": 1797021075,
   "blocked": false,
-  "runs": 3,
-  "last_batch": [],
+  "runs": 4,
+  "last_batch": [
+    {
+      "query": "chinchilla:clinical:2022",
+      "received": 50,
+      "new": 2,
+      "hits": 90
+    }
+  ],
   "last_status": "HTTP 503: cooling down",
-  "new_records": 5,
+  "new_records": 7,
   "new_texts": 0,
-  "last_checked": "2026-12-11T06:48:16.986973+00:00"
+  "last_checked": "2026-12-11T14:31:15.956252+00:00"
 }
