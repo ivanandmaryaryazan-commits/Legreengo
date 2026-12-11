@@ -6,25 +6,12 @@
     "guinea_pig:clinical:2022": "AoIIQJiACyg1NDEyODY5NA=="
   },
   "round": 4,
-  "not_before": 1796967409,
+  "not_before": 1796993296,
   "blocked": false,
-  "runs": 2,
-  "last_batch": [
-    {
-      "query": "mouse:clinical:2022",
-      "received": 50,
-      "new": 0,
-      "hits": 280
-    },
-    {
-      "query": "guinea_pig:clinical:2022",
-      "received": 50,
-      "new": 1,
-      "hits": 614
-    }
-  ],
-  "last_status": "Network timeout: cooling down",
+  "runs": 3,
+  "last_batch": [],
+  "last_status": "HTTP 503: cooling down",
   "new_records": 5,
   "new_texts": 0,
-  "last_checked": "2026-12-10T23:36:49.509727+00:00"
+  "last_checked": "2026-12-11T06:48:16.986973+00:00"
 }
