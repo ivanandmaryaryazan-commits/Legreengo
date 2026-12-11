@@ -6,36 +6,30 @@
     "guinea_pig:clinical:2022": "AoIIQJiACyg1NDEyODY5NA==",
     "chinchilla:clinical:2022": "AoIIP9ypiCg0NTkwMjYyMg==",
     "degu:clinical:2022": "done",
-    "gerbil:clinical:2022": "AoIIP6Cs4ig0OTgwMTMwMg=="
+    "gerbil:clinical:2022": "AoIIP6Cs4ig0OTgwMTMwMg==",
+    "other:clinical:2022": "AoIIP7WRFSg0NTUzMDI3Ng==",
+    "hamster:welfare:2022": "AoIIQCk3MSg0ODQxOTQ4OA=="
   },
-  "round": 7,
-  "not_before": 1797021075,
+  "round": 9,
+  "not_before": 1797047211,
   "blocked": false,
-  "runs": 5,
+  "runs": 6,
   "last_batch": [
     {
-      "query": "degu:clinical:2022",
-      "received": 31,
-      "new": 0,
-      "hits": 31
-    },
-    {
-      "query": "gerbil:clinical:2022",
+      "query": "other:clinical:2022",
       "received": 50,
       "new": 2,
-      "hits": 67
+      "hits": 63
     },
     {
-      "pmcid": "PMC11117349",
-      "status": "stored"
-    },
-    {
-      "pmcid": "PMC11200523",
-      "status": "stored"
+      "query": "hamster:welfare:2022",
+      "received": 50,
+      "new": 5,
+      "hits": 457
     }
   ],
-  "last_status": "ok",
-  "new_records": 9,
+  "last_status": "Network timeout: cooling down",
+  "new_records": 16,
   "new_texts": 2,
-  "last_checked": "2026-12-11T20:37:10.389341+00:00"
+  "last_checked": "2026-12-11T21:46:51.326766+00:00"
 }
