@@ -8,28 +8,30 @@
     "degu:clinical:2022": "done",
     "gerbil:clinical:2022": "AoIIP6Cs4ig0OTgwMTMwMg==",
     "other:clinical:2022": "AoIIP7WRFSg0NTUzMDI3Ng==",
-    "hamster:welfare:2022": "AoIIQCk3MSg0ODQxOTQ4OA=="
+    "hamster:welfare:2022": "AoIIQCk3MSg0ODQxOTQ4OA==",
+    "rat:welfare:2022": "AoIIQEPPcig1NDE1NjU3Mw==",
+    "mouse:welfare:2022": "AoIIQHhWeCg1MzQzMjMzNA=="
   },
-  "round": 9,
-  "not_before": 1797047211,
+  "round": 11,
+  "not_before": 1797073439,
   "blocked": false,
-  "runs": 6,
+  "runs": 7,
   "last_batch": [
     {
-      "query": "other:clinical:2022",
+      "query": "rat:welfare:2022",
       "received": 50,
-      "new": 2,
-      "hits": 63
+      "new": 10,
+      "hits": 181
     },
     {
-      "query": "hamster:welfare:2022",
+      "query": "mouse:welfare:2022",
       "received": 50,
-      "new": 5,
-      "hits": 457
+      "new": 4,
+      "hits": 265
     }
   ],
   "last_status": "Network timeout: cooling down",
-  "new_records": 16,
+  "new_records": 30,
   "new_texts": 2,
-  "last_checked": "2026-12-11T21:46:51.326766+00:00"
+  "last_checked": "2026-12-12T05:03:59.012238+00:00"
 }
