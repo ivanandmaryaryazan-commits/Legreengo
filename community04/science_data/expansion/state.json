@@ -15,25 +15,12 @@
     "chinchilla:welfare:2022": "done"
   },
   "round": 13,
-  "not_before": 1797095966,
+  "not_before": 1797118989,
   "blocked": false,
-  "runs": 8,
-  "last_batch": [
-    {
-      "query": "guinea_pig:welfare:2022",
-      "received": 50,
-      "new": 6,
-      "hits": 193
-    },
-    {
-      "query": "chinchilla:welfare:2022",
-      "received": 29,
-      "new": 3,
-      "hits": 29
-    }
-  ],
+  "runs": 9,
+  "last_batch": [],
   "last_status": "Network timeout: cooling down",
   "new_records": 39,
   "new_texts": 2,
-  "last_checked": "2026-12-12T11:19:26.370009+00:00"
+  "last_checked": "2026-12-12T17:43:09.551977+00:00"
 }
