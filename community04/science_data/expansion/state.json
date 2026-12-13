@@ -23,29 +23,12 @@
     "chinchilla:nutrition:2022": "done"
   },
   "round": 21,
-  "not_before": 1797184479,
+  "not_before": 1797208696,
   "blocked": false,
-  "runs": 13,
-  "last_batch": [
-    {
-      "query": "guinea_pig:nutrition:2022",
-      "received": 50,
-      "new": 8,
-      "hits": 127
-    },
-    {
-      "query": "chinchilla:nutrition:2022",
-      "received": 13,
-      "new": 1,
-      "hits": 13
-    },
-    {
-      "pmcid": "PMC3514373",
-      "status": "not_eligible"
-    }
-  ],
+  "runs": 14,
+  "last_batch": [],
   "last_status": "Network timeout: cooling down",
   "new_records": 120,
   "new_texts": 5,
-  "last_checked": "2026-12-13T11:54:39.625138+00:00"
+  "last_checked": "2026-12-13T18:38:16.568117+00:00"
 }
