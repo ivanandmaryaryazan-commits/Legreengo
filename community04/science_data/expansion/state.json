@@ -16,36 +16,30 @@
     "degu:welfare:2022": "AoIIP9pYqCg0ODczNjI3NA==",
     "gerbil:welfare:2022": "AoIIP7f0cCg1MjM3Njg0MA==",
     "other:welfare:2022": "done",
-    "hamster:nutrition:2022": "AoIIQByxaig1NTM2NTkxNQ=="
+    "hamster:nutrition:2022": "AoIIQByxaig1NTM2NTkxNQ==",
+    "rat:nutrition:2022": "AoIIP/MP8ig0Njk0NjIwNg==",
+    "mouse:nutrition:2022": "AoIIQA+P4Cg1NDA5MTk3NQ=="
   },
-  "round": 17,
-  "not_before": 1797118989,
+  "round": 19,
+  "not_before": 1797159672,
   "blocked": false,
-  "runs": 11,
+  "runs": 12,
   "last_batch": [
     {
-      "query": "other:welfare:2022",
-      "received": 45,
-      "new": 4,
-      "hits": 45
-    },
-    {
-      "query": "hamster:nutrition:2022",
+      "query": "rat:nutrition:2022",
       "received": 50,
-      "new": 25,
-      "hits": 220
+      "new": 14,
+      "hits": 75
     },
     {
-      "pmcid": "PMC13113912",
-      "status": "stored"
-    },
-    {
-      "pmcid": "PMC2738461",
-      "status": "not_eligible"
+      "query": "mouse:nutrition:2022",
+      "received": 50,
+      "new": 9,
+      "hits": 100
     }
   ],
-  "last_status": "ok",
-  "new_records": 88,
+  "last_status": "Network timeout: cooling down",
+  "new_records": 111,
   "new_texts": 5,
-  "last_checked": "2026-12-13T02:58:32.851102+00:00"
+  "last_checked": "2026-12-13T05:01:12.448529+00:00"
 }
