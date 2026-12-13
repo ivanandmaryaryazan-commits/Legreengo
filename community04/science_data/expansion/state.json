@@ -12,15 +12,38 @@
     "rat:welfare:2022": "AoIIQEPPcig1NDE1NjU3Mw==",
     "mouse:welfare:2022": "AoIIQHhWeCg1MzQzMjMzNA==",
     "guinea_pig:welfare:2022": "AoIIQFUtkyg1NTQ3NzU1MA==",
-    "chinchilla:welfare:2022": "done"
+    "chinchilla:welfare:2022": "done",
+    "degu:welfare:2022": "AoIIP9pYqCg0ODczNjI3NA==",
+    "gerbil:welfare:2022": "AoIIP7f0cCg1MjM3Njg0MA=="
   },
-  "round": 13,
+  "round": 15,
   "not_before": 1797118989,
   "blocked": false,
-  "runs": 9,
-  "last_batch": [],
-  "last_status": "Network timeout: cooling down",
-  "new_records": 39,
-  "new_texts": 2,
-  "last_checked": "2026-12-12T17:43:09.551977+00:00"
+  "runs": 10,
+  "last_batch": [
+    {
+      "query": "degu:welfare:2022",
+      "received": 50,
+      "new": 13,
+      "hits": 58
+    },
+    {
+      "query": "gerbil:welfare:2022",
+      "received": 50,
+      "new": 7,
+      "hits": 75
+    },
+    {
+      "pmcid": "PMC11544953",
+      "status": "stored"
+    },
+    {
+      "pmcid": "PMC12007489",
+      "status": "stored"
+    }
+  ],
+  "last_status": "ok",
+  "new_records": 59,
+  "new_texts": 4,
+  "last_checked": "2026-12-13T00:54:12.831350+00:00"
 }
