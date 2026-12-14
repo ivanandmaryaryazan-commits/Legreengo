@@ -20,15 +20,38 @@
     "rat:nutrition:2022": "AoIIP/MP8ig0Njk0NjIwNg==",
     "mouse:nutrition:2022": "AoIIQA+P4Cg1NDA5MTk3NQ==",
     "guinea_pig:nutrition:2022": "AoIIQEOAxyg1MjAyOTg2Mw==",
-    "chinchilla:nutrition:2022": "done"
+    "chinchilla:nutrition:2022": "done",
+    "degu:nutrition:2022": "done",
+    "gerbil:nutrition:2022": "done"
   },
-  "round": 21,
+  "round": 23,
   "not_before": 1797230752,
   "blocked": false,
-  "runs": 15,
-  "last_batch": [],
-  "last_status": "Network timeout: cooling down",
-  "new_records": 120,
-  "new_texts": 5,
-  "last_checked": "2026-12-14T00:45:52.570920+00:00"
+  "runs": 16,
+  "last_batch": [
+    {
+      "query": "degu:nutrition:2022",
+      "received": 10,
+      "new": 6,
+      "hits": 10
+    },
+    {
+      "query": "gerbil:nutrition:2022",
+      "received": 27,
+      "new": 5,
+      "hits": 27
+    },
+    {
+      "pmcid": "PMC5718388",
+      "status": "stored"
+    },
+    {
+      "pmcid": "PMC6715910",
+      "status": "not_eligible"
+    }
+  ],
+  "last_status": "ok",
+  "new_records": 131,
+  "new_texts": 6,
+  "last_checked": "2026-12-14T06:48:42.543907+00:00"
 }
