@@ -24,32 +24,30 @@
     "degu:nutrition:2022": "done",
     "gerbil:nutrition:2022": "done",
     "other:nutrition:2022": "done",
-    "hamster:reproduction:2022": "AoIIP+TO0Sg1NDY5NDk2Mw=="
+    "hamster:reproduction:2022": "AoIIP+TO0Sg1NDY5NDk2Mw==",
+    "rat:reproduction:2022": "done",
+    "mouse:reproduction:2022": "AoIIQDb0sCg1MTkwMjcyNQ=="
   },
-  "round": 25,
-  "not_before": 1797263212,
+  "round": 27,
+  "not_before": 1797290311,
   "blocked": false,
-  "runs": 17,
+  "runs": 18,
   "last_batch": [
     {
-      "query": "other:nutrition:2022",
-      "received": 31,
-      "new": 7,
-      "hits": 31
+      "query": "rat:reproduction:2022",
+      "received": 36,
+      "new": 13,
+      "hits": 36
     },
     {
-      "query": "hamster:reproduction:2022",
+      "query": "mouse:reproduction:2022",
       "received": 50,
-      "new": 11,
-      "hits": 109
-    },
-    {
-      "pmcid": "PMC7011001",
-      "status": "not_eligible"
+      "new": 17,
+      "hits": 114
     }
   ],
   "last_status": "Network timeout: cooling down",
-  "new_records": 149,
+  "new_records": 179,
   "new_texts": 6,
-  "last_checked": "2026-12-14T09:46:52.798212+00:00"
+  "last_checked": "2026-12-14T17:18:31.149189+00:00"
 }
