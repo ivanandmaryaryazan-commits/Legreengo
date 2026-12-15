@@ -26,28 +26,34 @@
     "other:nutrition:2022": "done",
     "hamster:reproduction:2022": "AoIIP+TO0Sg1NDY5NDk2Mw==",
     "rat:reproduction:2022": "done",
-    "mouse:reproduction:2022": "AoIIQDb0sCg1MTkwMjcyNQ=="
+    "mouse:reproduction:2022": "AoIIQDb0sCg1MTkwMjcyNQ==",
+    "guinea_pig:reproduction:2022": "AoIIQCLGZSg0OTM5Mjg4MA==",
+    "chinchilla:reproduction:2022": "done"
   },
-  "round": 27,
-  "not_before": 1797290311,
+  "round": 29,
+  "not_before": 1797315822,
   "blocked": false,
-  "runs": 18,
+  "runs": 19,
   "last_batch": [
     {
-      "query": "rat:reproduction:2022",
-      "received": 36,
-      "new": 13,
-      "hits": 36
+      "query": "guinea_pig:reproduction:2022",
+      "received": 50,
+      "new": 14,
+      "hits": 121
     },
     {
-      "query": "mouse:reproduction:2022",
-      "received": 50,
-      "new": 17,
-      "hits": 114
+      "query": "chinchilla:reproduction:2022",
+      "received": 11,
+      "new": 3,
+      "hits": 11
+    },
+    {
+      "pmcid": "PMC7155656",
+      "status": "not_eligible"
     }
   ],
   "last_status": "Network timeout: cooling down",
-  "new_records": 179,
+  "new_records": 196,
   "new_texts": 6,
-  "last_checked": "2026-12-14T17:18:31.149189+00:00"
+  "last_checked": "2026-12-15T00:23:42.720440+00:00"
 }
