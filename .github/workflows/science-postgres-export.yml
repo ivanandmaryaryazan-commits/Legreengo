@@ -1,0 +1,61 @@
+name: Export science PostgreSQL archive
+on:
+  push:
+    branches: [science/offline-vet-kb]
+    paths: ['.github/workflows/science-postgres-export.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: science/offline-vet-kb
+      - name: Export lossless isolated schema
+        run: |
+          mkdir -p export
+          python - <<'PY'
+          import sqlite3,pathlib,json,hashlib
+          root=pathlib.Path('community04/science_data')
+          sources={'pilot':root/'rodent_pilot.sqlite3','licensed':root/'rodent_open_texts.sqlite3','incremental':root/'expansion/incremental.sqlite3','review':root/'review/review_index.sqlite3'}
+          def lit(v):
+              if v is None:return 'NULL'
+              if isinstance(v,bytes):return "decode('"+v.hex()+"','hex')"
+              return "'"+str(v).replace("'","''")+"'"
+          counts={}
+          with open('export/vet_ai.sql','w',encoding='utf8') as f:
+              f.write("BEGIN;\nSET LOCAL standard_conforming_strings=on;\nCREATE SCHEMA IF NOT EXISTS vet_ai;\nCREATE TABLE IF NOT EXISTS vet_ai.archive_rows (dataset text NOT NULL, table_name text NOT NULL, row_key text NOT NULL, payload jsonb NOT NULL, PRIMARY KEY(dataset,table_name,row_key));\n")
+              for dataset,path in sources.items():
+                  if not path.exists():raise RuntimeError(str(path))
+                  with sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True) as c:
+                      c.row_factory=sqlite3.Row
+                      assert c.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
+                      tables={'pilot':['works','tags'],'licensed':['texts','attempts'],'incremental':['records','tags','texts','attempts'],'review':['review']}[dataset]
+                      for table in tables:
+                          count=0
+                          for row in c.execute('SELECT * FROM "'+table+'"'):
+                              d=dict(row)
+                              key=json.dumps([d.get(k) for k in ('id','pmcid','taxon','topic')] if table=='tags' else [d.get('id') or d.get('pmcid')],ensure_ascii=False)
+                              if key=='[null]':key=hashlib.sha256(json.dumps(d,sort_keys=True,default=str).encode()).hexdigest()
+                              payload=json.dumps(d,ensure_ascii=False,default=str)
+                              f.write('INSERT INTO vet_ai.archive_rows VALUES ('+','.join(map(lit,[dataset,table,key,payload]))+') ON CONFLICT(dataset,table_name,row_key) DO UPDATE SET payload=EXCLUDED.payload;\n')
+                              count+=1
+                          counts[dataset+'.'+table]=count
+              f.write("CREATE INDEX IF NOT EXISTS vet_ai_title_search ON vet_ai.archive_rows USING gin(to_tsvector('simple',coalesce(payload->>'title','')));\nCREATE OR REPLACE VIEW vet_ai.publications AS SELECT dataset,payload FROM vet_ai.archive_rows WHERE (dataset='pilot' AND table_name='works') OR (dataset='incremental' AND table_name='records');\nCREATE OR REPLACE VIEW vet_ai.licensed_texts AS SELECT dataset,payload FROM vet_ai.archive_rows WHERE dataset IN ('licensed','incremental') AND table_name='texts';\nCOMMIT;\n")
+          pathlib.Path('export/manifest.json').write_text(json.dumps(counts,indent=2))
+          print(counts)
+          PY
+      - name: Validate on PostgreSQL
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createdb vet_ai_test
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -d vet_ai_test < export/vet_ai.sql > /tmp/import.log
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -d vet_ai_test < export/vet_ai.sql > /tmp/reimport.log
+          sudo -u postgres psql -d vet_ai_test -c 'SELECT count(*) FROM vet_ai.publications; SELECT count(*) FROM vet_ai.licensed_texts;'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vet-ai-postgresql
+          path: export/
+          retention-days: 30
