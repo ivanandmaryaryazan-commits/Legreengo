@@ -34,19 +34,12 @@
     "other:reproduction:2022": "done"
   },
   "round": 32,
-  "not_before": 1797414829,
+  "not_before": 1797436811,
   "blocked": false,
-  "runs": 23,
-  "last_batch": [
-    {
-      "query": "other:reproduction:2022",
-      "received": 17,
-      "new": 9,
-      "hits": 17
-    }
-  ],
+  "runs": 24,
+  "last_batch": [],
   "last_status": "Network timeout: cooling down",
   "new_records": 217,
   "new_texts": 6,
-  "last_checked": "2026-12-16T03:53:49.840804+00:00"
+  "last_checked": "2026-12-16T10:00:11.164443+00:00"
 }
