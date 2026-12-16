@@ -31,15 +31,23 @@
     "chinchilla:reproduction:2022": "done",
     "degu:reproduction:2022": "done",
     "gerbil:reproduction:2022": "done",
-    "other:reproduction:2022": "done"
+    "other:reproduction:2022": "done",
+    "hamster:materials:2022": "AoIIQA34aCg1NTg3MzU5NA=="
   },
-  "round": 32,
-  "not_before": 1797436811,
+  "round": 33,
+  "not_before": 1797461550,
   "blocked": false,
-  "runs": 24,
-  "last_batch": [],
+  "runs": 25,
+  "last_batch": [
+    {
+      "query": "hamster:materials:2022",
+      "received": 50,
+      "new": 14,
+      "hits": 306
+    }
+  ],
   "last_status": "Network timeout: cooling down",
-  "new_records": 217,
+  "new_records": 231,
   "new_texts": 6,
-  "last_checked": "2026-12-16T10:00:11.164443+00:00"
+  "last_checked": "2026-12-16T16:52:30.581862+00:00"
 }
