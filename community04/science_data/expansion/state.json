@@ -30,22 +30,23 @@
     "guinea_pig:reproduction:2022": "AoIIQCLGZSg0OTM5Mjg4MA==",
     "chinchilla:reproduction:2022": "done",
     "degu:reproduction:2022": "done",
-    "gerbil:reproduction:2022": "done"
+    "gerbil:reproduction:2022": "done",
+    "other:reproduction:2022": "done"
   },
-  "round": 31,
-  "not_before": 1797393107,
+  "round": 32,
+  "not_before": 1797414829,
   "blocked": false,
-  "runs": 22,
+  "runs": 23,
   "last_batch": [
     {
-      "query": "gerbil:reproduction:2022",
-      "received": 21,
+      "query": "other:reproduction:2022",
+      "received": 17,
       "new": 9,
-      "hits": 21
+      "hits": 17
     }
   ],
   "last_status": "Network timeout: cooling down",
-  "new_records": 208,
+  "new_records": 217,
   "new_texts": 6,
-  "last_checked": "2026-12-15T21:51:47.679918+00:00"
+  "last_checked": "2026-12-16T03:53:49.840804+00:00"
 }
