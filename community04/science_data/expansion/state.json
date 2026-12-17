@@ -32,15 +32,38 @@
     "degu:reproduction:2022": "done",
     "gerbil:reproduction:2022": "done",
     "other:reproduction:2022": "done",
-    "hamster:materials:2022": "AoIIQA34aCg1NTg3MzU5NA=="
+    "hamster:materials:2022": "AoIIQA34aCg1NTg3MzU5NA==",
+    "rat:materials:2022": "AoIIQCAmzyg1Mzk1MzY5OQ==",
+    "mouse:materials:2022": "AoIIQC/IlSg1MDIzMjk5NQ=="
   },
-  "round": 33,
+  "round": 35,
   "not_before": 1797506779,
   "blocked": false,
-  "runs": 27,
-  "last_batch": [],
-  "last_status": "HTTP 503: cooling down",
-  "new_records": 231,
+  "runs": 28,
+  "last_batch": [
+    {
+      "query": "rat:materials:2022",
+      "received": 50,
+      "new": 12,
+      "hits": 98
+    },
+    {
+      "query": "mouse:materials:2022",
+      "received": 50,
+      "new": 12,
+      "hits": 139
+    },
+    {
+      "pmcid": "PMC7271187",
+      "status": "not_eligible"
+    },
+    {
+      "pmcid": "PMC7324920",
+      "status": "not_eligible"
+    }
+  ],
+  "last_status": "ok",
+  "new_records": 255,
   "new_texts": 6,
-  "last_checked": "2026-12-17T05:26:19.922970+00:00"
+  "last_checked": "2026-12-17T12:16:46.075003+00:00"
 }
