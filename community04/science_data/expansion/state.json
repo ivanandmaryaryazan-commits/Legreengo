@@ -37,33 +37,12 @@
     "mouse:materials:2022": "AoIIQC/IlSg1MDIzMjk5NQ=="
   },
   "round": 35,
-  "not_before": 1797506779,
+  "not_before": 1797534926,
   "blocked": false,
-  "runs": 28,
-  "last_batch": [
-    {
-      "query": "rat:materials:2022",
-      "received": 50,
-      "new": 12,
-      "hits": 98
-    },
-    {
-      "query": "mouse:materials:2022",
-      "received": 50,
-      "new": 12,
-      "hits": 139
-    },
-    {
-      "pmcid": "PMC7271187",
-      "status": "not_eligible"
-    },
-    {
-      "pmcid": "PMC7324920",
-      "status": "not_eligible"
-    }
-  ],
-  "last_status": "ok",
+  "runs": 29,
+  "last_batch": [],
+  "last_status": "Network timeout: cooling down",
   "new_records": 255,
   "new_texts": 6,
-  "last_checked": "2026-12-17T12:16:46.075003+00:00"
+  "last_checked": "2026-12-17T13:15:26.045041+00:00"
 }
