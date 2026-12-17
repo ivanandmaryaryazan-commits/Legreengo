@@ -35,12 +35,12 @@
     "hamster:materials:2022": "AoIIQA34aCg1NTg3MzU5NA=="
   },
   "round": 33,
-  "not_before": 1797484461,
+  "not_before": 1797506779,
   "blocked": false,
-  "runs": 26,
+  "runs": 27,
   "last_batch": [],
   "last_status": "HTTP 503: cooling down",
   "new_records": 231,
   "new_texts": 6,
-  "last_checked": "2026-12-16T23:14:21.150877+00:00"
+  "last_checked": "2026-12-17T05:26:19.922970+00:00"
 }
