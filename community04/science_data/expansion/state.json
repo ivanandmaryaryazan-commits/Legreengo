@@ -45,25 +45,12 @@
     "mouse:clinical:2017": "AoIIP5rHQyg0NDE4ODg4Mw=="
   },
   "round": 43,
-  "not_before": 1797627361,
+  "not_before": 1797650271,
   "blocked": false,
-  "runs": 33,
-  "last_batch": [
-    {
-      "query": "rat:clinical:2017",
-      "received": 50,
-      "new": 8,
-      "hits": 243
-    },
-    {
-      "query": "mouse:clinical:2017",
-      "received": 50,
-      "new": 2,
-      "hits": 275
-    }
-  ],
+  "runs": 34,
+  "last_batch": [],
   "last_status": "Network timeout: cooling down",
   "new_records": 300,
   "new_texts": 6,
-  "last_checked": "2026-12-18T14:56:01.151951+00:00"
+  "last_checked": "2026-12-18T21:17:51.774200+00:00"
 }
