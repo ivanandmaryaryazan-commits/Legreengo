@@ -40,28 +40,30 @@
     "degu:materials:2022": "done",
     "gerbil:materials:2022": "done",
     "other:materials:2022": "done",
-    "hamster:clinical:2017": "AoIIP4/woyg0NDY2MDU5Mw=="
+    "hamster:clinical:2017": "AoIIP4/woyg0NDY2MDU5Mw==",
+    "rat:clinical:2017": "AoIIP6ZYtCg0MjQ0MzUwNQ==",
+    "mouse:clinical:2017": "AoIIP5rHQyg0NDE4ODg4Mw=="
   },
-  "round": 41,
-  "not_before": 1797603309,
+  "round": 43,
+  "not_before": 1797627361,
   "blocked": false,
-  "runs": 32,
+  "runs": 33,
   "last_batch": [
     {
-      "query": "other:materials:2022",
-      "received": 15,
-      "new": 3,
-      "hits": 15
+      "query": "rat:clinical:2017",
+      "received": 50,
+      "new": 8,
+      "hits": 243
     },
     {
-      "query": "hamster:clinical:2017",
+      "query": "mouse:clinical:2017",
       "received": 50,
-      "new": 18,
-      "hits": 943
+      "new": 2,
+      "hits": 275
     }
   ],
-  "last_status": "HTTP 500: cooling down",
-  "new_records": 290,
+  "last_status": "Network timeout: cooling down",
+  "new_records": 300,
   "new_texts": 6,
-  "last_checked": "2026-12-18T08:15:09.841435+00:00"
+  "last_checked": "2026-12-18T14:56:01.151951+00:00"
 }
