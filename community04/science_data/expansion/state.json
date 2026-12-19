@@ -44,28 +44,30 @@
     "rat:clinical:2017": "AoIIP6ZYtCg0MjQ0MzUwNQ==",
     "mouse:clinical:2017": "AoIIP5rHQyg0NDE4ODg4Mw==",
     "guinea_pig:clinical:2017": "AoIIP7ATfigzOTEzMTQ0MQ==",
-    "chinchilla:clinical:2017": "AoIIPzdFUCg0MTMzNzI0MQ=="
+    "chinchilla:clinical:2017": "AoIIPzdFUCg0MTMzNzI0MQ==",
+    "degu:clinical:2017": "done",
+    "gerbil:clinical:2017": "AoIIPzA8mCgzNzYwMTk5Mg=="
   },
-  "round": 45,
-  "not_before": 1797673841,
+  "round": 47,
+  "not_before": 1797695516,
   "blocked": false,
-  "runs": 35,
+  "runs": 36,
   "last_batch": [
     {
-      "query": "guinea_pig:clinical:2017",
-      "received": 50,
+      "query": "degu:clinical:2017",
+      "received": 29,
       "new": 1,
-      "hits": 595
+      "hits": 29
     },
     {
-      "query": "chinchilla:clinical:2017",
+      "query": "gerbil:clinical:2017",
       "received": 50,
-      "new": 0,
-      "hits": 66
+      "new": 1,
+      "hits": 77
     }
   ],
-  "last_status": "HTTP 503: cooling down",
-  "new_records": 301,
+  "last_status": "Network timeout: cooling down",
+  "new_records": 303,
   "new_texts": 6,
-  "last_checked": "2026-12-19T03:50:41.090369+00:00"
+  "last_checked": "2026-12-19T09:51:56.244000+00:00"
 }
