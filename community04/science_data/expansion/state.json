@@ -48,28 +48,38 @@
     "degu:clinical:2017": "done",
     "gerbil:clinical:2017": "AoIIPzA8mCgzNzYwMTk5Mg==",
     "other:clinical:2017": "AoIIPzFEaigzODcwNjk2Nw==",
-    "hamster:welfare:2017": "AoIIP2ddTSg0NDk2MDU4NA=="
+    "hamster:welfare:2017": "AoIIP2ddTSg0NDk2MDU4NA==",
+    "rat:welfare:2017": "AoIIP6IRByg0MDk0NTE1MQ==",
+    "mouse:welfare:2017": "AoIIP6Hj4Sg0NDA4Mjk3MA=="
   },
-  "round": 49,
+  "round": 51,
   "not_before": 1797718437,
   "blocked": false,
-  "runs": 37,
+  "runs": 38,
   "last_batch": [
     {
-      "query": "other:clinical:2017",
+      "query": "rat:welfare:2017",
       "received": 50,
-      "new": 2,
-      "hits": 59
+      "new": 4,
+      "hits": 137
     },
     {
-      "query": "hamster:welfare:2017",
+      "query": "mouse:welfare:2017",
       "received": 50,
-      "new": 11,
-      "hits": 363
+      "new": 9,
+      "hits": 180
+    },
+    {
+      "pmcid": "PMC8170418",
+      "status": "not_eligible"
+    },
+    {
+      "pmcid": "PMC8809526",
+      "status": "stored"
     }
   ],
-  "last_status": "Network timeout: cooling down",
-  "new_records": 316,
-  "new_texts": 6,
-  "last_checked": "2026-12-19T16:13:57.781041+00:00"
+  "last_status": "ok",
+  "new_records": 329,
+  "new_texts": 7,
+  "last_checked": "2026-12-19T22:43:01.067018+00:00"
 }
