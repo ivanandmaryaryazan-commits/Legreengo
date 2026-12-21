@@ -60,28 +60,30 @@
     "rat:nutrition:2017": "AoIIP4FlzSg0MzA0ODY3Ng==",
     "mouse:nutrition:2017": "AoIIP5DCoygzODExMTcxMA==",
     "guinea_pig:nutrition:2017": "AoIIP5b82Sg0NDIxOTg5Mw==",
-    "chinchilla:nutrition:2017": "done"
+    "chinchilla:nutrition:2017": "done",
+    "degu:nutrition:2017": "done",
+    "gerbil:nutrition:2017": "done"
   },
-  "round": 61,
-  "not_before": 1797840178,
+  "round": 63,
+  "not_before": 1797864198,
   "blocked": false,
-  "runs": 43,
+  "runs": 44,
   "last_batch": [
     {
-      "query": "guinea_pig:nutrition:2017",
-      "received": 50,
-      "new": 14,
-      "hits": 106
+      "query": "degu:nutrition:2017",
+      "received": 6,
+      "new": 0,
+      "hits": 6
     },
     {
-      "query": "chinchilla:nutrition:2017",
-      "received": 9,
-      "new": 1,
-      "hits": 9
+      "query": "gerbil:nutrition:2017",
+      "received": 30,
+      "new": 4,
+      "hits": 30
     }
   ],
-  "last_status": "Network timeout: cooling down",
-  "new_records": 412,
+  "last_status": "HTTP 500: cooling down",
+  "new_records": 416,
   "new_texts": 7,
-  "last_checked": "2026-12-21T02:02:58.032756+00:00"
+  "last_checked": "2026-12-21T08:43:18.121516+00:00"
 }
