@@ -66,36 +66,38 @@
     "other:nutrition:2017": "done",
     "hamster:reproduction:2017": "AoIIP0qquyg0MzI5NzYyMA==",
     "rat:reproduction:2017": "done",
-    "mouse:reproduction:2017": "AoIIP4xw8yg0MTAyNjExNA=="
+    "mouse:reproduction:2017": "AoIIP4xw8yg0MTAyNjExNA==",
+    "guinea_pig:reproduction:2017": "AoIIP3t85Sg0MTAxNzgzNA==",
+    "chinchilla:reproduction:2017": "done"
   },
-  "round": 67,
+  "round": 69,
   "not_before": 1797888543,
   "blocked": false,
-  "runs": 46,
+  "runs": 47,
   "last_batch": [
     {
-      "query": "rat:reproduction:2017",
-      "received": 35,
-      "new": 11,
-      "hits": 35
-    },
-    {
-      "query": "mouse:reproduction:2017",
+      "query": "guinea_pig:reproduction:2017",
       "received": 50,
-      "new": 22,
-      "hits": 91
+      "new": 30,
+      "hits": 87
     },
     {
-      "pmcid": "PMC10057762",
+      "query": "chinchilla:reproduction:2017",
+      "received": 11,
+      "new": 5,
+      "hits": 11
+    },
+    {
+      "pmcid": "PMC10510651",
       "status": "stored"
     },
     {
-      "pmcid": "PMC10084028",
-      "status": "stored"
+      "pmcid": "PMC11284836",
+      "status": "not_eligible"
     }
   ],
   "last_status": "ok",
-  "new_records": 469,
-  "new_texts": 9,
-  "last_checked": "2026-12-21T22:21:05.937981+00:00"
+  "new_records": 504,
+  "new_texts": 10,
+  "last_checked": "2026-12-21T23:16:30.335875+00:00"
 }
