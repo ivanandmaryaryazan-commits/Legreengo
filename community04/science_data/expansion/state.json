@@ -78,36 +78,38 @@
     "guinea_pig:materials:2017": "AoIIP0hBYCgzODkxMjYzNQ==",
     "chinchilla:materials:2017": "done",
     "degu:materials:2017": "done",
-    "gerbil:materials:2017": "done"
+    "gerbil:materials:2017": "done",
+    "other:materials:2017": "done",
+    "hamster:clinical:2012": "AoIIPxJmKigzNDY3ODM4MQ=="
   },
-  "round": 79,
+  "round": 81,
   "not_before": 1797930024,
   "blocked": false,
-  "runs": 52,
+  "runs": 53,
   "last_batch": [
     {
-      "query": "degu:materials:2017",
-      "received": 1,
-      "new": 0,
-      "hits": 1
+      "query": "other:materials:2017",
+      "received": 2,
+      "new": 2,
+      "hits": 2
     },
     {
-      "query": "gerbil:materials:2017",
-      "received": 10,
-      "new": 0,
-      "hits": 10
+      "query": "hamster:clinical:2012",
+      "received": 50,
+      "new": 44,
+      "hits": 721
     },
     {
-      "pmcid": "PMC12877418",
-      "status": "stored"
-    },
-    {
-      "pmcid": "PMC13222905",
+      "pmcid": "PMC13332845",
       "status": "not_eligible"
+    },
+    {
+      "pmcid": "PMC13663345",
+      "status": "stored"
     }
   ],
   "last_status": "ok",
-  "new_records": 629,
-  "new_texts": 15,
-  "last_checked": "2026-12-22T09:31:06.302659+00:00"
+  "new_records": 675,
+  "new_texts": 16,
+  "last_checked": "2026-12-22T10:29:26.711308+00:00"
 }
