@@ -88,32 +88,30 @@
     "degu:clinical:2012": "done",
     "gerbil:clinical:2012": "AoIIPsTliCgzMzQwOTA2Ng==",
     "other:clinical:2012": "done",
-    "hamster:welfare:2012": "AoIIPxAu2CgzMjkxMTA4Ng=="
+    "hamster:welfare:2012": "AoIIPxAu2CgzMjkxMTA4Ng==",
+    "rat:welfare:2012": "AoIIPzEcOCgzMTMyOTIyNg==",
+    "mouse:welfare:2012": "AoIIPzxQdCgzMDgwMDcyMg=="
   },
-  "round": 89,
-  "not_before": 1797971452,
+  "round": 91,
+  "not_before": 1797995850,
   "blocked": false,
-  "runs": 57,
+  "runs": 58,
   "last_batch": [
     {
-      "query": "other:clinical:2012",
-      "received": 41,
-      "new": 4,
-      "hits": 41
-    },
-    {
-      "query": "hamster:welfare:2012",
+      "query": "rat:welfare:2012",
       "received": 50,
-      "new": 14,
-      "hits": 358
+      "new": 6,
+      "hits": 91
     },
     {
-      "pmcid": "PMC5383187",
-      "status": "not_eligible"
+      "query": "mouse:welfare:2012",
+      "received": 50,
+      "new": 9,
+      "hits": 130
     }
   ],
   "last_status": "HTTP 500: cooling down",
-  "new_records": 735,
+  "new_records": 750,
   "new_texts": 18,
-  "last_checked": "2026-12-22T14:30:52.738640+00:00"
+  "last_checked": "2026-12-22T21:17:30.401712+00:00"
 }
