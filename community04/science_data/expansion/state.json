@@ -70,36 +70,38 @@
     "guinea_pig:reproduction:2017": "AoIIP3t85Sg0MTAxNzgzNA==",
     "chinchilla:reproduction:2017": "done",
     "degu:reproduction:2017": "done",
-    "gerbil:reproduction:2017": "done"
+    "gerbil:reproduction:2017": "done",
+    "other:reproduction:2017": "done",
+    "hamster:materials:2017": "AoIIP0/zlSg0NDg5NTExMA=="
   },
-  "round": 71,
+  "round": 73,
   "not_before": 1797888543,
   "blocked": false,
-  "runs": 48,
+  "runs": 49,
   "last_batch": [
     {
-      "query": "degu:reproduction:2017",
-      "received": 7,
+      "query": "other:reproduction:2017",
+      "received": 14,
       "new": 2,
-      "hits": 7
+      "hits": 14
     },
     {
-      "query": "gerbil:reproduction:2017",
-      "received": 28,
-      "new": 13,
-      "hits": 28
+      "query": "hamster:materials:2017",
+      "received": 50,
+      "new": 31,
+      "hits": 314
     },
     {
-      "pmcid": "PMC11377953",
+      "pmcid": "PMC12278940",
       "status": "stored"
     },
     {
-      "pmcid": "PMC12137864",
-      "status": "stored"
+      "pmcid": "PMC12286795",
+      "status": "not_eligible"
     }
   ],
   "last_status": "ok",
-  "new_records": 519,
-  "new_texts": 12,
-  "last_checked": "2026-12-21T23:49:46.773798+00:00"
+  "new_records": 552,
+  "new_texts": 13,
+  "last_checked": "2026-12-22T01:13:32.226509+00:00"
 }
