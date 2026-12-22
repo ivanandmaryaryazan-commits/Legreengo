@@ -84,36 +84,38 @@
     "rat:clinical:2012": "AoIIP0sbGygzNTg1MjgwNw==",
     "mouse:clinical:2012": "AoIIPzyuJCgzNDM1MzkwMg==",
     "guinea_pig:clinical:2012": "AoIIP2eCiygzNjIwODEwNw==",
-    "chinchilla:clinical:2012": "AoIIPvaKVigyOTk1NDAzOQ=="
+    "chinchilla:clinical:2012": "AoIIPvaKVigyOTk1NDAzOQ==",
+    "degu:clinical:2012": "done",
+    "gerbil:clinical:2012": "AoIIPsTliCgzMzQwOTA2Ng=="
   },
-  "round": 85,
+  "round": 87,
   "not_before": 1797930024,
   "blocked": false,
-  "runs": 55,
+  "runs": 56,
   "last_batch": [
     {
-      "query": "guinea_pig:clinical:2012",
-      "received": 50,
-      "new": 21,
-      "hits": 616
+      "query": "degu:clinical:2012",
+      "received": 24,
+      "new": 0,
+      "hits": 24
     },
     {
-      "query": "chinchilla:clinical:2012",
+      "query": "gerbil:clinical:2012",
       "received": 50,
-      "new": 2,
-      "hits": 81
+      "new": 4,
+      "hits": 68
     },
     {
-      "pmcid": "PMC2686997",
+      "pmcid": "PMC4427730",
       "status": "not_eligible"
     },
     {
-      "pmcid": "PMC3086178",
+      "pmcid": "PMC5095638",
       "status": "not_eligible"
     }
   ],
   "last_status": "ok",
-  "new_records": 713,
+  "new_records": 717,
   "new_texts": 18,
-  "last_checked": "2026-12-22T12:24:08.199967+00:00"
+  "last_checked": "2026-12-22T13:44:43.589451+00:00"
 }
