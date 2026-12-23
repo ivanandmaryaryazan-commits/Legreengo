@@ -104,36 +104,38 @@
     "degu:nutrition:2012": "done",
     "gerbil:nutrition:2012": "done",
     "other:nutrition:2012": "done",
-    "hamster:reproduction:2012": "AoIIPvQ/iSgzNTMwMTE0Mg=="
+    "hamster:reproduction:2012": "AoIIPvQ/iSgzNTMwMTE0Mg==",
+    "rat:reproduction:2012": "done",
+    "mouse:reproduction:2012": "AoIIPz0FligzMTU4NDAxNA=="
   },
-  "round": 105,
+  "round": 107,
   "not_before": 1798041505,
   "blocked": false,
-  "runs": 65,
+  "runs": 66,
   "last_batch": [
     {
-      "query": "other:nutrition:2012",
-      "received": 14,
-      "new": 3,
-      "hits": 14
+      "query": "rat:reproduction:2012",
+      "received": 26,
+      "new": 13,
+      "hits": 26
     },
     {
-      "query": "hamster:reproduction:2012",
+      "query": "mouse:reproduction:2012",
       "received": 50,
       "new": 23,
-      "hits": 93
+      "hits": 94
     },
     {
-      "pmcid": "PMC7554364",
-      "status": "not_eligible"
-    },
-    {
-      "pmcid": "PMC8002128",
+      "pmcid": "PMC8067123",
       "status": "stored"
+    },
+    {
+      "pmcid": "PMC8641235",
+      "status": "not_eligible"
     }
   ],
   "last_status": "ok",
-  "new_records": 898,
-  "new_texts": 26,
-  "last_checked": "2026-12-23T20:52:14.900331+00:00"
+  "new_records": 934,
+  "new_texts": 27,
+  "last_checked": "2026-12-23T21:50:02.485474+00:00"
 }
