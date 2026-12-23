@@ -102,36 +102,38 @@
     "guinea_pig:nutrition:2012": "AoIIPy5j+CgzMzk0OTkxMw==",
     "chinchilla:nutrition:2012": "done",
     "degu:nutrition:2012": "done",
-    "gerbil:nutrition:2012": "done"
+    "gerbil:nutrition:2012": "done",
+    "other:nutrition:2012": "done",
+    "hamster:reproduction:2012": "AoIIPvQ/iSgzNTMwMTE0Mg=="
   },
-  "round": 103,
+  "round": 105,
   "not_before": 1798041505,
   "blocked": false,
-  "runs": 64,
+  "runs": 65,
   "last_batch": [
     {
-      "query": "degu:nutrition:2012",
-      "received": 4,
-      "new": 0,
-      "hits": 4
+      "query": "other:nutrition:2012",
+      "received": 14,
+      "new": 3,
+      "hits": 14
     },
     {
-      "query": "gerbil:nutrition:2012",
-      "received": 33,
-      "new": 8,
-      "hits": 33
+      "query": "hamster:reproduction:2012",
+      "received": 50,
+      "new": 23,
+      "hits": 93
     },
     {
-      "pmcid": "PMC7310585",
+      "pmcid": "PMC7554364",
       "status": "not_eligible"
     },
     {
-      "pmcid": "PMC7476506",
+      "pmcid": "PMC8002128",
       "status": "stored"
     }
   ],
   "last_status": "ok",
-  "new_records": 872,
-  "new_texts": 25,
-  "last_checked": "2026-12-23T19:53:26.756974+00:00"
+  "new_records": 898,
+  "new_texts": 26,
+  "last_checked": "2026-12-23T20:52:14.900331+00:00"
 }
