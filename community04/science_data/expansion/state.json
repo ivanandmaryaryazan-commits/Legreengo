@@ -110,28 +110,30 @@
     "guinea_pig:reproduction:2012": "AoIIPyezDCgzMTkyNDQyNA==",
     "chinchilla:reproduction:2012": "done",
     "degu:reproduction:2012": "done",
-    "gerbil:reproduction:2012": "done"
+    "gerbil:reproduction:2012": "done",
+    "other:reproduction:2012": "done",
+    "hamster:materials:2012": "AoIIPvmU8igzMzY3ODU2Mg=="
   },
-  "round": 111,
-  "not_before": 1798091257,
+  "round": 113,
+  "not_before": 1798113513,
   "blocked": false,
-  "runs": 68,
+  "runs": 69,
   "last_batch": [
     {
-      "query": "degu:reproduction:2012",
-      "received": 14,
+      "query": "other:reproduction:2012",
+      "received": 13,
       "new": 6,
-      "hits": 14
+      "hits": 13
     },
     {
-      "query": "gerbil:reproduction:2012",
-      "received": 11,
-      "new": 5,
-      "hits": 11
+      "query": "hamster:materials:2012",
+      "received": 50,
+      "new": 41,
+      "hits": 288
     }
   ],
-  "last_status": "HTTP 500: cooling down",
-  "new_records": 986,
+  "last_status": "Network timeout: cooling down",
+  "new_records": 1033,
   "new_texts": 29,
-  "last_checked": "2026-12-23T23:47:37.864259+00:00"
+  "last_checked": "2026-12-24T05:58:33.152586+00:00"
 }
