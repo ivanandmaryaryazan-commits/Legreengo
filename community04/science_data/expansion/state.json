@@ -118,28 +118,30 @@
     "guinea_pig:materials:2012": "AoIIPxRs1SgzNTIzNzEwNw==",
     "chinchilla:materials:2012": "done",
     "degu:materials:2012": "done",
-    "gerbil:materials:2012": "done"
+    "gerbil:materials:2012": "done",
+    "other:materials:2012": "done",
+    "hamster:clinical:2007": "AoIIPtcRcSgyOTI4NDQwMw=="
   },
-  "round": 119,
-  "not_before": 1798187379,
+  "round": 121,
+  "not_before": 1798210684,
   "blocked": false,
-  "runs": 72,
+  "runs": 73,
   "last_batch": [
     {
-      "query": "degu:materials:2012",
-      "received": 3,
-      "new": 1,
-      "hits": 3
+      "query": "other:materials:2012",
+      "received": 6,
+      "new": 5,
+      "hits": 6
     },
     {
-      "query": "gerbil:materials:2012",
-      "received": 7,
-      "new": 3,
-      "hits": 7
+      "query": "hamster:clinical:2007",
+      "received": 50,
+      "new": 41,
+      "hits": 715
     }
   ],
   "last_status": "HTTP 500: cooling down",
-  "new_records": 1147,
+  "new_records": 1193,
   "new_texts": 30,
-  "last_checked": "2026-12-25T02:29:39.395899+00:00"
+  "last_checked": "2026-12-25T08:58:04.712497+00:00"
 }
