@@ -126,28 +126,30 @@
     "guinea_pig:clinical:2007": "AoIIPxQ10igyODUzOTE1OA==",
     "chinchilla:clinical:2007": "AoIIPo0ICygyMjU5MjEyNg==",
     "degu:clinical:2007": "done",
-    "gerbil:clinical:2007": "AoIIPr5jkSgyNDA3NzQ1NA=="
+    "gerbil:clinical:2007": "AoIIPr5jkSgyNDA3NzQ1NA==",
+    "other:clinical:2007": "done",
+    "hamster:welfare:2007": "AoIIPuGtgSgyODg0NjExNw=="
   },
-  "round": 127,
-  "not_before": 1798282570,
+  "round": 129,
+  "not_before": 1798305242,
   "blocked": false,
-  "runs": 76,
+  "runs": 77,
   "last_batch": [
     {
-      "query": "degu:clinical:2007",
-      "received": 19,
+      "query": "other:clinical:2007",
+      "received": 49,
       "new": 0,
-      "hits": 19
+      "hits": 49
     },
     {
-      "query": "gerbil:clinical:2007",
+      "query": "hamster:welfare:2007",
       "received": 50,
-      "new": 4,
-      "hits": 96
+      "new": 20,
+      "hits": 359
     }
   ],
-  "last_status": "Network timeout: cooling down",
-  "new_records": 1316,
+  "last_status": "HTTP 500: cooling down",
+  "new_records": 1336,
   "new_texts": 30,
-  "last_checked": "2026-12-26T04:56:10.482162+00:00"
+  "last_checked": "2026-12-26T11:14:02.519315+00:00"
 }
