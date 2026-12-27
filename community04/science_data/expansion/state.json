@@ -132,28 +132,30 @@
     "rat:welfare:2007": "AoIIPuzKoSgyMzA5OTM5NQ==",
     "mouse:welfare:2007": "AoIIPwGNxigyNTgwNzA2OA==",
     "guinea_pig:welfare:2007": "AoIIPwcD2igyMzUwMTIyNQ==",
-    "chinchilla:welfare:2007": "done"
+    "chinchilla:welfare:2007": "done",
+    "degu:welfare:2007": "done",
+    "gerbil:welfare:2007": "AoIIPtBRZigyMjA1Mjg4MQ=="
   },
-  "round": 133,
-  "not_before": 1798351779,
+  "round": 135,
+  "not_before": 1798376705,
   "blocked": false,
-  "runs": 79,
+  "runs": 80,
   "last_batch": [
     {
-      "query": "guinea_pig:welfare:2007",
-      "received": 50,
-      "new": 16,
-      "hits": 236
+      "query": "degu:welfare:2007",
+      "received": 27,
+      "new": 5,
+      "hits": 27
     },
     {
-      "query": "chinchilla:welfare:2007",
-      "received": 18,
-      "new": 3,
-      "hits": 18
+      "query": "gerbil:welfare:2007",
+      "received": 50,
+      "new": 10,
+      "hits": 87
     }
   ],
   "last_status": "HTTP 500: cooling down",
-  "new_records": 1380,
+  "new_records": 1395,
   "new_texts": 30,
-  "last_checked": "2026-12-27T00:09:39.150316+00:00"
+  "last_checked": "2026-12-27T07:05:05.248570+00:00"
 }
