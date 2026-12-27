@@ -136,28 +136,30 @@
     "degu:welfare:2007": "done",
     "gerbil:welfare:2007": "AoIIPtBRZigyMjA1Mjg4MQ==",
     "other:welfare:2007": "done",
-    "hamster:nutrition:2007": "AoIIPufDSigyNzk3MDY4Mw=="
+    "hamster:nutrition:2007": "AoIIPufDSigyNzk3MDY4Mw==",
+    "rat:nutrition:2007": "done",
+    "mouse:nutrition:2007": "done"
   },
-  "round": 137,
-  "not_before": 1798401215,
+  "round": 139,
+  "not_before": 1798424031,
   "blocked": false,
-  "runs": 81,
+  "runs": 82,
   "last_batch": [
     {
-      "query": "other:welfare:2007",
-      "received": 16,
-      "new": 1,
-      "hits": 16
+      "query": "rat:nutrition:2007",
+      "received": 36,
+      "new": 17,
+      "hits": 36
     },
     {
-      "query": "hamster:nutrition:2007",
-      "received": 50,
-      "new": 42,
-      "hits": 217
+      "query": "mouse:nutrition:2007",
+      "received": 47,
+      "new": 16,
+      "hits": 47
     }
   ],
-  "last_status": "Network timeout: cooling down",
-  "new_records": 1438,
+  "last_status": "HTTP 500: cooling down",
+  "new_records": 1471,
   "new_texts": 30,
-  "last_checked": "2026-12-27T13:53:35.621849+00:00"
+  "last_checked": "2026-12-27T20:13:51.026117+00:00"
 }
