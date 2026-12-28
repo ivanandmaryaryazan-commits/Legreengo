@@ -142,28 +142,30 @@
     "guinea_pig:nutrition:2007": "AoIIPvevaigyMjMzMzE3Ng==",
     "chinchilla:nutrition:2007": "done",
     "degu:nutrition:2007": "done",
-    "gerbil:nutrition:2007": "done"
+    "gerbil:nutrition:2007": "done",
+    "other:nutrition:2007": "done",
+    "hamster:reproduction:2007": "AoIIPtDi2SgyMDMyNzQzNA=="
   },
-  "round": 143,
-  "not_before": 1798469377,
+  "round": 145,
+  "not_before": 1798493343,
   "blocked": false,
-  "runs": 84,
+  "runs": 85,
   "last_batch": [
     {
-      "query": "degu:nutrition:2007",
-      "received": 8,
-      "new": 1,
-      "hits": 8
+      "query": "other:nutrition:2007",
+      "received": 11,
+      "new": 3,
+      "hits": 11
     },
     {
-      "query": "gerbil:nutrition:2007",
-      "received": 39,
-      "new": 10,
-      "hits": 39
+      "query": "hamster:reproduction:2007",
+      "received": 50,
+      "new": 32,
+      "hits": 140
     }
   ],
   "last_status": "HTTP 500: cooling down",
-  "new_records": 1511,
+  "new_records": 1546,
   "new_texts": 30,
-  "last_checked": "2026-12-28T08:49:37.574804+00:00"
+  "last_checked": "2026-12-28T15:29:03.972528+00:00"
 }
