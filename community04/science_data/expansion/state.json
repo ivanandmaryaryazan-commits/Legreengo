@@ -174,28 +174,30 @@
     "guinea_pig:welfare:2002": "AoIIPtH6vCgxNjQyMDE0OQ==",
     "chinchilla:welfare:2002": "done",
     "degu:welfare:2002": "done",
-    "gerbil:welfare:2002": "AoIIPpjspSgxNDYzMTkzOQ=="
+    "gerbil:welfare:2002": "AoIIPpjspSgxNDYzMTkzOQ==",
+    "other:welfare:2002": "done",
+    "hamster:nutrition:2002": "AoIIPqtvkSgxNTEyNzg4Nw=="
   },
-  "round": 175,
-  "not_before": 1798848944,
+  "round": 177,
+  "not_before": 1798870615,
   "blocked": false,
-  "runs": 100,
+  "runs": 101,
   "last_batch": [
     {
-      "query": "degu:welfare:2002",
-      "received": 15,
-      "new": 5,
-      "hits": 15
+      "query": "other:welfare:2002",
+      "received": 10,
+      "new": 2,
+      "hits": 10
     },
     {
-      "query": "gerbil:welfare:2002",
+      "query": "hamster:nutrition:2002",
       "received": 50,
-      "new": 12,
-      "hits": 73
+      "new": 45,
+      "hits": 230
     }
   ],
   "last_status": "HTTP 500: cooling down",
-  "new_records": 2074,
+  "new_records": 2121,
   "new_texts": 30,
-  "last_checked": "2027-01-01T18:15:44.241757+00:00"
+  "last_checked": "2027-01-02T00:16:55.538366+00:00"
 }
