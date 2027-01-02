@@ -178,28 +178,30 @@
     "other:welfare:2002": "done",
     "hamster:nutrition:2002": "AoIIPqtvkSgxNTEyNzg4Nw==",
     "rat:nutrition:2002": "done",
-    "mouse:nutrition:2002": "done"
+    "mouse:nutrition:2002": "done",
+    "guinea_pig:nutrition:2002": "AoIIPsY5aCgxMzk3NTI4NQ==",
+    "chinchilla:nutrition:2002": "done"
   },
-  "round": 179,
-  "not_before": 1798892358,
+  "round": 181,
+  "not_before": 1798916419,
   "blocked": false,
-  "runs": 102,
+  "runs": 103,
   "last_batch": [
     {
-      "query": "rat:nutrition:2002",
-      "received": 44,
-      "new": 17,
-      "hits": 44
+      "query": "guinea_pig:nutrition:2002",
+      "received": 50,
+      "new": 34,
+      "hits": 113
     },
     {
-      "query": "mouse:nutrition:2002",
-      "received": 28,
-      "new": 13,
-      "hits": 28
+      "query": "chinchilla:nutrition:2002",
+      "received": 9,
+      "new": 4,
+      "hits": 9
     }
   ],
   "last_status": "HTTP 500: cooling down",
-  "new_records": 2151,
+  "new_records": 2189,
   "new_texts": 30,
-  "last_checked": "2027-01-02T06:19:18.268211+00:00"
+  "last_checked": "2027-01-02T13:00:19.325513+00:00"
 }
